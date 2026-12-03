@@ -1,0 +1,58 @@
+"""ML modely a vyber indikatorov. Vsetko sa uci iba na treningovom okne."""
+import warnings
+import numpy as np, lightgbm as lgb
+from sklearn.exceptions import ConvergenceWarning
+from sklearn.linear_model import LogisticRegression
+from sklearn.ensemble import ExtraTreesClassifier
+from sklearn.neural_network import MLPClassifier
+from sklearn.preprocessing import StandardScaler
+from sklearn.pipeline import make_pipeline
+warnings.filterwarnings("ignore", category=ConvergenceWarning)
+warnings.filterwarnings("ignore", message="X does not have valid feature names")
+
+
+def select_features(X, y, k=20, seed=0):
+    """1) dolezitost na vnutornej validacii (permutacia + gain) 2) vyhodenie silno korelovanych."""
+    n = len(X); cut = int(n * 0.75)
+    m = lgb.LGBMClassifier(n_estimators=120, learning_rate=0.02, num_leaves=15,
+                           min_child_samples=max(20, min(500, n // 60)), subsample=0.7, subsample_freq=1,
+                           colsample_bytree=0.7, reg_lambda=5, random_state=seed, verbose=-1, n_jobs=1)
+    m.fit(X.iloc[:cut - 200], y[:cut - 200])
+    Xv = X.iloc[cut:].copy(); yv = y[cut:]
+
+    def ll(p):
+        p = np.clip(p, 1e-6, 1 - 1e-6)
+        return -np.mean(yv * np.log(p) + (1 - yv) * np.log(1 - p))
+
+    base = ll(m.predict_proba(Xv)[:, 1]); rng = np.random.default_rng(seed); imp = []
+    for c in X.columns:
+        keep = Xv[c].values.copy(); vals = []
+        for _ in range(2):
+            Xv[c] = rng.permutation(keep); vals.append(ll(m.predict_proba(Xv)[:, 1]) - base)
+        Xv[c] = keep; imp.append(np.mean(vals))
+    gain = m.booster_.feature_importance("gain")
+    import pandas as pd
+    score = pd.Series(imp, index=X.columns).rank() + pd.Series(gain, index=X.columns).rank()
+    corr = X.iloc[::5].corr().abs(); chosen = []
+    for c in score.sort_values(ascending=False, kind="stable").index:
+        if all(corr.loc[c, s] < 0.9 for s in chosen):
+            chosen.append(c)
+        if len(chosen) == k:
+            break
+    return chosen
+
+
+def build(name, n):
+    if name == "logit":
+        return make_pipeline(StandardScaler(), LogisticRegression(C=0.01, max_iter=2000))
+    if name == "lgbm":
+        return lgb.LGBMClassifier(n_estimators=250, learning_rate=0.01, num_leaves=15,
+                                  min_child_samples=max(30, min(1000, n // 30)), subsample=0.7, subsample_freq=1,
+                                  colsample_bytree=0.7, reg_lambda=10, random_state=1, verbose=-1, n_jobs=1)
+    if name == "forest":
+        return ExtraTreesClassifier(n_estimators=200, max_depth=8, min_samples_leaf=max(30, min(300, n // 100)),
+                                    max_features=0.4, max_samples=0.5, bootstrap=True, random_state=2, n_jobs=-1)
+    if name == "mlp":
+        return make_pipeline(StandardScaler(), MLPClassifier(hidden_layer_sizes=(32, 16), alpha=0.1, batch_size=512,
+                                                             learning_rate_init=5e-4, max_iter=25, random_state=3))
+    raise ValueError(name)
