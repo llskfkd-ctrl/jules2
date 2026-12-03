@@ -43,12 +43,15 @@ def main():
             meta = dict(symbol=cfg.SYMBOL, timeframe=tf, source="mt5", server=getattr(conn.account(), "server", ""),
                         pip=pip, digits=info.digits, swap_long_raw=info.swap_long, swap_short_raw=info.swap_short,
                         swap_mode=int(info.swap_mode), bars=len(df), start=str(df.index[0]), end=str(df.index[-1]))
-            buf = io.StringIO()
-            df.to_csv(buf)
             path = out / f"{name}.zip"
-            with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
-                z.writestr(f"{name}.csv", buf.getvalue())
+            tmp = path.with_suffix(".zip.part")          # pri chybe neostane polovicny zip s platnym menom
+            with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as z:
+                # CSV ide rovno do zipu (M1 za par rokov ma stovky MB - netreba ho drzat cely v pamati)
+                with z.open(f"{name}.csv", "w", force_zip64=True) as raw, \
+                        io.TextIOWrapper(raw, encoding="utf-8", newline="") as fh:
+                    df.to_csv(fh)
                 z.writestr(f"{name}.json", json.dumps(meta, indent=1))
+            tmp.replace(path)
             got = (df.index[-1] - df.index[0]).days / 365.25
             note = f"  <- menej ako pozadovanych {years:g} rokov" if got < years - 0.5 else ""
             summary.append(f"{tf:4} {len(df):9d} sviecok  {df.index[0]} az {df.index[-1]}  "

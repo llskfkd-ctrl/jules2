@@ -9,10 +9,27 @@ import mtf
 log = logging.getLogger("engine")
 
 
+def sl_tp_arrays(cfg, a, pip):
+    """Vektorova verzia cfg.sl_dist / cfg.tp_dist (rovnake pravidla vratane SL_MIN_ATR); 0 = bez SL/TP."""
+    a = np.asarray(a, dtype=float)
+    sd = np.full(len(a), cfg.SL_PIPS * pip) if cfg.SL_PIPS else cfg.SL_ATR * a
+    if cfg.SL_MIN_ATR:
+        sd = np.where((sd != 0) & ~np.isnan(a), np.fmax(sd, cfg.SL_MIN_ATR * a), sd)
+    td = np.full(len(a), cfg.TP_PIPS * pip) if cfg.TP_PIPS else cfg.TP_ATR * a
+    return sd, td
+
+
 def trade_outcome(cfg, df, A, pip):
+    """> 0: long obchod otvoreny na open[i+1] by dopadol lepsie nez short (pozri trade_outcomes)."""
+    lo, sh = trade_outcomes(cfg, df, A, pip)
+    return pd.Series(lo - sh, index=df.index)
+
+
+def trade_outcomes(cfg, df, A, pip):
     """Pre kazdu sviecku i: vysledok (pip) long a short obchodu otvoreneho na open[i+1] podla pravidiel bota:
     SL/TP (short na ask), casovy vystup po exit_bars, pri ROLLOVER_MODE=close zatvorenie na open prvej
-    'flat' sviecky, spread ako v simulacii (long pri vstupe, short pri vystupe). Na konci dat NaN."""
+    'flat' sviecky, spread ako v simulacii (long pri vstupe, short pri vystupe). Na konci dat NaN.
+    Bez swapu, sklzu a vstupnych filtrov (spread, hodina, trend) - tie su iba v simulate."""
     o, h, l = df.open.values, df.high.values, df.low.values
     spr = df.spread_pips.values if "spread_pips" in df else np.zeros(len(df))
     n, HX = len(df), cfg.exit_bars
@@ -20,9 +37,7 @@ def trade_outcome(cfg, df, A, pip):
     E = np.arange(n) + 1
     ok = E + HX < n
     Ec = np.minimum(E, n - 1)
-    a = A.values
-    sd = np.array([cfg.sl_dist(x, pip) for x in a]) if not cfg.SL_PIPS else np.full(n, cfg.SL_PIPS * pip)
-    td = np.array([cfg.tp_dist(x, pip) for x in a]) if not cfg.TP_PIPS else np.full(n, cfg.TP_PIPS * pip)
+    sd, td = sl_tp_arrays(cfg, A.values, pip)
     out = {}
     for s in (1, -1):
         entry = o[Ec]
@@ -51,7 +66,7 @@ def trade_outcome(cfg, df, A, pip):
         pnl = s * (x - entry) / pip - cost
         pnl[~ok] = np.nan
         out[s] = pnl
-    return pd.Series(out[1] - out[-1], index=df.index)        # > 0: long by dopadol lepsie nez short
+    return out[1], out[-1]
 
 
 def prepare(cfg, df, tf_data=None, pip=None):
@@ -71,7 +86,20 @@ def prepare(cfg, df, tf_data=None, pip=None):
         fwd = trade_outcome(cfg, df, A, pip)
     else:
         fwd = df.open.shift(-(H + 1)) - df.open.shift(-1)  # vstup na dalsom open, vystup o H sviecok
-    return X, A, fwd
+    return X, A, filter_labels(cfg, fwd, A, pip)
+
+
+def filter_labels(cfg, fwd, A, pip):
+    """Volitelne vyradenie trenovacich riadkov (fwd = NaN sa pri treningu preskoci, na predikciu nema vplyv):
+    LABEL_MIN_ATR     - pohyb/rozdiel mensi nez k x ATR je sum, nie smer (ciel 'move' je v cene, 'trade' v pipoch)
+    TRAIN_VOL_MIN_PCT - ucit sa iba na svieckach s volatilitou, pri akej sa aj obchoduje (percentil ATR, kauzalny)"""
+    keep = pd.Series(True, index=fwd.index)
+    if cfg.LABEL_MIN_ATR:
+        size = fwd.abs() * (pip if cfg.LABEL_MODE == "trade" else 1.0)
+        keep &= size >= cfg.LABEL_MIN_ATR * A
+    if cfg.TRAIN_VOL_MIN_PCT:
+        keep &= volatility_rank(cfg, A) >= cfg.TRAIN_VOL_MIN_PCT
+    return fwd.where(keep)
 
 
 def base_valid(X):

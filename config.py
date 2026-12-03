@@ -89,6 +89,11 @@ class Config:
         self.N_FEATURES = _i("N_FEATURES", 20)
         self.MAX_TRAIN_ROWS = _i("MAX_TRAIN_ROWS", 45000)
         self.MIN_TRAIN_ROWS = _i("MIN_TRAIN_ROWS", 5000)
+        # --- volitelny filter trenovacich riadkov (0 = vypnute, ziadna zmena oproti povodnemu spravaniu) ---
+        # LABEL_MIN_ATR: neucit sa z pohybov mensich nez k x ATR (sum okolo nuly), napr. 0.3
+        self.LABEL_MIN_ATR = _f("LABEL_MIN_ATR", 0.0)
+        # TRAIN_VOL_MIN_PCT: ucit sa iba na svieckach s percentilom ATR aspon tolko (napr. = VOL_MIN_PCT)
+        self.TRAIN_VOL_MIN_PCT = _f("TRAIN_VOL_MIN_PCT", 0.0)
         # --- filter volatility (percentil ATR14 voci vlastnej nedavnej historii, 0..1) ---
         self.VOL_MIN_PCT = _f("VOL_MIN_PCT", 0.5)
         self.VOL_MAX_PCT = _f("VOL_MAX_PCT", 1.0)
@@ -237,6 +242,12 @@ class Config:
             raise ValueError("ROLLOVER_MODE=close: musi platit 0 <= LAST_ENTRY_HOUR < ROLLOVER_CLOSE_HOUR <= 23")
         if self.ROLLOVER_MODE == "block" and self.exit_bars * self.tf_seconds > (24 - len(self.ROLLOVER_HOURS)) * 3600:
             raise ValueError("ROLLOVER_MODE=block: obchod s dlzkou EXIT_BARS/HORIZON_BARS sa nezmesti medzi rollovery")
+        if self.LABEL_MIN_ATR < 0 or not 0 <= self.TRAIN_VOL_MIN_PCT < 1:
+            raise ValueError("LABEL_MIN_ATR musi byt >= 0 a TRAIN_VOL_MIN_PCT v [0, 1)")
+        if min(self.SL_ATR, self.TP_ATR, self.SL_PIPS, self.TP_PIPS, self.SL_MIN_ATR) < 0:
+            raise ValueError("SL_ATR, TP_ATR, SL_PIPS, TP_PIPS a SL_MIN_ATR nesmu byt zaporne")
+        if self.TREND_FILTER_EMA_D1 < 0 or self.TREND_FILTER_Z <= 0:
+            raise ValueError("TREND_FILTER_EMA_D1 musi byt >= 0 a TREND_FILTER_Z > 0")
         if self.N_FEATURES < 0:
             raise ValueError("N_FEATURES musi byt 0 (vsetky indikatory) alebo kladne")
         if self.HORIZON_BARS < 1 or self.RETRAIN_MONTHS < 1 or not 0 < self.SIGNAL_Q < 1:
@@ -322,7 +333,10 @@ class Config:
                 "REG_HORIZONS_HOURS", "RIDGE_ALPHA", "LGBM_REG_TREES", "MTF_Q", "MTF_MIN_EDGE", "MTF_MIN_TRAIN_ROWS",
                 "MTF_MAX_BARS", "MAX_POSITIONS", "PYRAMID_Q_FACTOR", "PYRAMID_Q_SCHEDULE",
                 "REVERSE_ON_OPPOSITE", "CLOSE_ON_OPPOSITE", "ROLLOVER_MODE", "ROLLOVER_HOURS", "ROLLOVER_CLOSE_HOUR", "LAST_ENTRY_HOUR"]
-        return hashlib.sha256(json.dumps({k: getattr(self, k) for k in keys}).encode()).hexdigest()[:16]
+        d = {k: getattr(self, k) for k in keys}
+        # nove kluce sa pridaju iba ked su zapnute -> odtlacok starych reportov ostava platny
+        d.update({k: getattr(self, k) for k in ("LABEL_MIN_ATR", "TRAIN_VOL_MIN_PCT") if getattr(self, k)})
+        return hashlib.sha256(json.dumps(d).encode()).hexdigest()[:16]
 
 
 cfg = Config()
