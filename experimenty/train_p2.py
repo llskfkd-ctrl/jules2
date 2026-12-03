@@ -5,7 +5,7 @@
 python train_p2.py <env> <tag> KEY=VAL ..."""
 import os, sys, pickle, math, time
 env, tag = sys.argv[1], sys.argv[2]; os.environ["ENV_FILE"] = env
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, "/home/user/jules2")
 import config
 for kv in sys.argv[3:]:
     k, v = kv.split("=", 1); os.environ[k] = v
@@ -18,6 +18,34 @@ from sklearn.preprocessing import StandardScaler
 from sklearn.pipeline import make_pipeline
 import lightgbm as lgb
 t0 = time.time()
+if os.environ.get("PATTERNS"):
+    _mf = engine.make_features
+    def make_features_p(d, extra=()):
+        X, A = _mf(d, extra)
+        c, h, l, o = d.close, d.high, d.low, d.open
+        body, rng = c - o, (h - l).replace(0, np.nan)
+        pb = body.shift(1)
+        f = {}
+        f["p_engulf"] = np.where((body > 0) & (pb < 0) & (c >= o.shift(1)) & (o <= c.shift(1)), 1,
+                         np.where((body < 0) & (pb > 0) & (c <= o.shift(1)) & (o >= c.shift(1)), -1, 0))
+        lw, uw = np.minimum(c, o) - l, h - np.maximum(c, o)
+        f["p_pin"] = np.where((lw > 2 * body.abs()) & (lw > 0.6 * rng), 1, np.where((uw > 2 * body.abs()) & (uw > 0.6 * rng), -1, 0))
+        f["p_inside"] = ((h < h.shift(1)) & (l > l.shift(1))).astype(float)
+        for n in (20, 96):
+            hh, ll = h.shift(1).rolling(n).max(), l.shift(1).rolling(n).min()
+            f[f"p_break{n}"] = np.where(c > hh, 1, np.where(c < ll, -1, 0))
+            f[f"p_rngpos{n}"] = (c - ll) / (hh - ll)
+        sgn = np.sign(body).fillna(0)
+        grp = (sgn != sgn.shift()).cumsum()
+        f["p_streak"] = (sgn.groupby(grp).cumcount() + 1).clip(upper=8) * sgn
+        f["p_round"] = (c - (c * 2).round() / 2) / A
+        f["p_squeeze"] = (h.rolling(8).max() - l.rolling(8).min()) / A
+        F = pd.DataFrame(f, index=d.index).replace([np.inf, -np.inf], np.nan).astype("float32")
+        return pd.concat([X, F], axis=1), A
+    engine.make_features = make_features_p
+    if os.environ.get("PATTERNS_ALL"):          # patterny aj pre lgbm@TF a MTF regresiu (ine timeframy)
+        import mtf
+        mtf.make_features = make_features_p
 df, pip, _ = main.load_data()
 tf_data = main.load_tf_data(df)
 X0, A0 = engine.make_features(df, cfg.FEATURES_EXTRA)
@@ -77,7 +105,7 @@ def train_fold(c_, d, X, fwd, start):
     before = d.index < start
     cutoff = int(before.sum()) - (c_.exit_bars + 3)
     ex = {}
-    for years in (5, 2):
+    for years in ((5,) if os.environ.get("META_ONLY5") else (5, 2)):
         in_win = before & (d.index >= start - pd.DateOffset(years=years))
         for key, Y in LAB.items():
             pos = np.where(valid & in_win & Y.notna().values & (Y.values != 0))[0]
@@ -85,7 +113,7 @@ def train_fold(c_, d, X, fwd, start):
             pos = pos[::max(1, math.ceil(len(pos) / c_.MAX_TRAIN_ROWS))]
             y = (Y.values[pos] > 0).astype(int)
             m = build("lgbm", len(pos), c_.MODEL_SEEDS, c_.MODEL_SEED + 50 + years)
-            for mm in (m.models if isinstance(m, SeedBag) else [m]): mm.set_params(n_jobs=2)
+            for mm in (m.models if isinstance(m, SeedBag) else [m]): mm.set_params(n_jobs=1)
             m.fit(X[base].values[pos], y)
             ex[f"{key}{years}"] = (m, base, float(np.quantile(m.predict_proba(X[base].values[pos][-6000:])[:, 1], 0.5)))
         ex[f"d1_{years}"] = train_daily(start, years)
