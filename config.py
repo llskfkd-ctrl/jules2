@@ -89,6 +89,13 @@ class Config:
         self.N_FEATURES = _i("N_FEATURES", 20)
         self.MAX_TRAIN_ROWS = _i("MAX_TRAIN_ROWS", 45000)
         self.MIN_TRAIN_ROWS = _i("MIN_TRAIN_ROWS", 5000)
+        # --- dalsie skupiny indikatorov zakladneho TF (prazdne = povodnych 53): dow_onehot, day
+        self.FEATURES_EXTRA = [x.strip().lower() for x in _s("FEATURES_EXTRA", "").split(",") if x.strip()]
+        # MODEL_SEEDS: kolko modelov s roznym seedom sa priemeruje (lgbm/forest/mlp); 1 = povodne, 3-5 = stabilnejsie
+        # MODEL_SEED: posun seedov (0 = povodne). Kontrola robustnosti: rovnake nastavenie s MODEL_SEED=1,2,3
+        #   by malo dat podobny vysledok - ak nie, rozdiel medzi nastaveniami .env je iba nahoda
+        self.MODEL_SEEDS = _i("MODEL_SEEDS", 1)
+        self.MODEL_SEED = _i("MODEL_SEED", 0)
         # --- volitelny filter trenovacich riadkov (0 = vypnute, ziadna zmena oproti povodnemu spravaniu) ---
         # LABEL_MIN_ATR: neucit sa z pohybov mensich nez k x ATR (sum okolo nuly), napr. 0.3
         self.LABEL_MIN_ATR = _f("LABEL_MIN_ATR", 0.0)
@@ -242,6 +249,10 @@ class Config:
             raise ValueError("ROLLOVER_MODE=close: musi platit 0 <= LAST_ENTRY_HOUR < ROLLOVER_CLOSE_HOUR <= 23")
         if self.ROLLOVER_MODE == "block" and self.exit_bars * self.tf_seconds > (24 - len(self.ROLLOVER_HOURS)) * 3600:
             raise ValueError("ROLLOVER_MODE=block: obchod s dlzkou EXIT_BARS/HORIZON_BARS sa nezmesti medzi rollovery")
+        if any(x not in ("dow_onehot", "day") for x in self.FEATURES_EXTRA):
+            raise ValueError("FEATURES_EXTRA: povolene su dow_onehot, day")
+        if not 1 <= self.MODEL_SEEDS <= 20 or self.MODEL_SEED < 0:
+            raise ValueError("MODEL_SEEDS musi byt 1 az 20 a MODEL_SEED >= 0")
         if self.LABEL_MIN_ATR < 0 or not 0 <= self.TRAIN_VOL_MIN_PCT < 1:
             raise ValueError("LABEL_MIN_ATR musi byt >= 0 a TRAIN_VOL_MIN_PCT v [0, 1)")
         if min(self.SL_ATR, self.TP_ATR, self.SL_PIPS, self.TP_PIPS, self.SL_MIN_ATR) < 0:
@@ -335,7 +346,11 @@ class Config:
                 "REVERSE_ON_OPPOSITE", "CLOSE_ON_OPPOSITE", "ROLLOVER_MODE", "ROLLOVER_HOURS", "ROLLOVER_CLOSE_HOUR", "LAST_ENTRY_HOUR"]
         d = {k: getattr(self, k) for k in keys}
         # nove kluce sa pridaju iba ked su zapnute -> odtlacok starych reportov ostava platny
-        d.update({k: getattr(self, k) for k in ("LABEL_MIN_ATR", "TRAIN_VOL_MIN_PCT") if getattr(self, k)})
+        d.update({k: getattr(self, k) for k in ("LABEL_MIN_ATR", "TRAIN_VOL_MIN_PCT", "FEATURES_EXTRA",
+                                                        "MODEL_SEED")
+                  if getattr(self, k)})
+        if self.MODEL_SEEDS > 1:
+            d["MODEL_SEEDS"] = self.MODEL_SEEDS
         return hashlib.sha256(json.dumps(d).encode()).hexdigest()[:16]
 
 

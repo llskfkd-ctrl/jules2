@@ -28,3 +28,15 @@ def test_features_have_no_inf():
     X, _ = make_features(synthetic())
     assert not np.isinf(X.values).any()
     assert X.iloc[-1].notna().all()
+
+
+def test_extra_features_are_causal_and_complete():
+    df = synthetic()
+    full, _ = make_features(df, ("dow_onehot", "day"))
+    assert {"dow_0", "day_pos", "asia_pos", "pdh_dist"} <= set(full.columns) and "dow" not in full.columns
+    for cut in (1500, 2111):
+        part, _ = make_features(df.iloc[:cut], ("dow_onehot", "day"))
+        pd.testing.assert_frame_equal(part, full.iloc[:cut], check_exact=False, rtol=1e-5, atol=1e-6)
+    # po zahriati (druhy den) nesmu nove stlpce vyradit ziadnu sviecku
+    new = [c for c in full.columns if c.startswith(("day_", "asia_", "pd"))]
+    assert full[new].iloc[48:].notna().all().all()

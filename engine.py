@@ -72,7 +72,7 @@ def trade_outcomes(cfg, df, A, pip):
 def prepare(cfg, df, tf_data=None, pip=None):
     """X = indikatory zakladneho TF; pre klasifikatory typu lgbm@H4 navyse stlpce 'H4|...' (posledna uzavreta
     sviecka H4 v case rozhodnutia, rovnake zarovnanie ako MTF regresia)."""
-    X, A = make_features(df)
+    X, A = make_features(df, cfg.FEATURES_EXTRA)
     for tf in cfg.model_timeframes:
         if not tf_data or tf not in tf_data:
             raise RuntimeError(f"Chybaju data pre {tf} (MODELS obsahuje @{tf}) - spusti: python main.py fetch")
@@ -140,7 +140,7 @@ def train_fold(cfg, df, X, fwd, start):
         ok = Xtr[mc].notna().all(axis=1).values          # iny TF moze mat kratsiu historiu
         if ok.sum() < cfg.MIN_TRAIN_ROWS:
             continue
-        m = build(model_base(name), int(ok.sum())); m.fit(Xtr[mc].values[ok], y[ok])
+        m = build(model_base(name), int(ok.sum()), cfg.MODEL_SEEDS, cfg.MODEL_SEED); m.fit(Xtr[mc].values[ok], y[ok])
         models[name] = m; mcols[name] = mc
         ref[name] = float(np.quantile(m.predict_proba(Xtr[mc].values[ok][-6000:])[:, 1], 0.5))
     return dict(start=start, cols=cols, mcols=mcols, models=models, ref=ref, rows=len(pos))

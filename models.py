@@ -42,17 +42,40 @@ def select_features(X, y, k=20, seed=0):
     return chosen
 
 
-def build(name, n):
+class SeedBag:
+    """Priemer predikcii rovnakeho modelu s roznymi seedmi. lgbm/forest/mlp su nahodne (subsample, colsample,
+    inicializacia) a jeden seed vie zmenit vysledok backtestu viac nez vacsina nastaveni v .env."""
+
+    def __init__(self, models):
+        self.models = models
+
+    def fit(self, X, y):
+        for m in self.models:
+            m.fit(X, y)
+        return self
+
+    def predict_proba(self, X):
+        return np.mean([m.predict_proba(X) for m in self.models], axis=0)
+
+
+def build(name, n, seeds=1, seed=0):
+    """seeds = pocet modelov v priemere (SeedBag), seed = posun seedov (0 = povodne pevne seedy)."""
+    if seeds > 1 and name != "logit":                  # logit je deterministicky, priemer nema zmysel
+        return SeedBag([_build(name, n, seed * 1000 + k * 7919) for k in range(seeds)])
+    return _build(name, n, seed * 1000)
+
+
+def _build(name, n, off=0):
     if name == "logit":
         return make_pipeline(StandardScaler(), LogisticRegression(C=0.01, max_iter=2000))
     if name == "lgbm":
         return lgb.LGBMClassifier(n_estimators=250, learning_rate=0.01, num_leaves=15,
                                   min_child_samples=max(30, min(1000, n // 30)), subsample=0.7, subsample_freq=1,
-                                  colsample_bytree=0.7, reg_lambda=10, random_state=1, verbose=-1, n_jobs=1)
+                                  colsample_bytree=0.7, reg_lambda=10, random_state=1 + off, verbose=-1, n_jobs=1)
     if name == "forest":
         return ExtraTreesClassifier(n_estimators=200, max_depth=8, min_samples_leaf=max(30, min(300, n // 100)),
-                                    max_features=0.4, max_samples=0.5, bootstrap=True, random_state=2, n_jobs=-1)
+                                    max_features=0.4, max_samples=0.5, bootstrap=True, random_state=2 + off, n_jobs=-1)
     if name == "mlp":
         return make_pipeline(StandardScaler(), MLPClassifier(hidden_layer_sizes=(32, 16), alpha=0.1, batch_size=512,
-                                                             learning_rate_init=5e-4, max_iter=25, random_state=3))
+                                                             learning_rate_init=5e-4, max_iter=25, random_state=3 + off))
     raise ValueError(name)
