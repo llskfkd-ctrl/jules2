@@ -96,6 +96,15 @@ class Config:
         #   by malo dat podobny vysledok - ak nie, rozdiel medzi nastaveniami .env je iba nahoda
         self.MODEL_SEEDS = _i("MODEL_SEEDS", 1)
         self.MODEL_SEED = _i("MODEL_SEED", 0)
+        # --- filtre nad signalom (bias.py), predvolene vypnute ---
+        # META_FILTER: long/short modely ucene na vysledku obchodu podla pravidiel bota (SL/TP/vystupy)
+        self.META_FILTER = _b("META_FILTER", False)
+        self.META_LONG_Q = _f("META_LONG_Q", 0.5)       # long iba ak je long model v hornom podiele (0.5 = nad medianom)
+        self.META_SHORT_Q = _f("META_SHORT_Q", 0.3)     # short iba ak je short model v hornych 30 %
+        self.META_TRAIN_YEARS = _i("META_TRAIN_YEARS", 5)
+        # DAILY_BIAS: denne modely smeru dna z predoslych dni/tyzdnov/mesiacov/stvrtrokov/rokov, napr. d1,w,m,q,y
+        self.DAILY_BIAS = [x.strip().lower() for x in _s("DAILY_BIAS", "").split(",") if x.strip()]
+        self.DAILY_BIAS_TRAIN_YEARS = _i("DAILY_BIAS_TRAIN_YEARS", 5)
         # --- volitelny filter trenovacich riadkov (0 = vypnute, ziadna zmena oproti povodnemu spravaniu) ---
         # LABEL_MIN_ATR: neucit sa z pohybov mensich nez k x ATR (sum okolo nuly), napr. 0.3
         self.LABEL_MIN_ATR = _f("LABEL_MIN_ATR", 0.0)
@@ -253,6 +262,10 @@ class Config:
             raise ValueError("ROLLOVER_MODE=close: musi platit 0 <= LAST_ENTRY_HOUR < ROLLOVER_CLOSE_HOUR <= 23")
         if self.ROLLOVER_MODE == "block" and self.exit_bars * self.tf_seconds > (24 - len(self.ROLLOVER_HOURS)) * 3600:
             raise ValueError("ROLLOVER_MODE=block: obchod s dlzkou EXIT_BARS/HORIZON_BARS sa nezmesti medzi rollovery")
+        if any(x not in ("d1", "w", "m", "q", "y") for x in self.DAILY_BIAS):
+            raise ValueError("DAILY_BIAS: povolene su d1, w, m, q, y")
+        if not (0 < self.META_LONG_Q <= 1 and 0 < self.META_SHORT_Q <= 1):
+            raise ValueError("META_LONG_Q / META_SHORT_Q musia byt v (0, 1]")
         if not 0 <= self.SKIP_MONTH_END_DAYS <= 15:
             raise ValueError("SKIP_MONTH_END_DAYS: 0 az 15")
         if any(x not in ("dow_onehot", "day") for x in self.FEATURES_EXTRA):
@@ -357,6 +370,11 @@ class Config:
                   if getattr(self, k)})
         if self.MODEL_SEEDS > 1:
             d["MODEL_SEEDS"] = self.MODEL_SEEDS
+        if self.META_FILTER:
+            d.update(META_FILTER=True, META_LONG_Q=self.META_LONG_Q, META_SHORT_Q=self.META_SHORT_Q,
+                     META_TRAIN_YEARS=self.META_TRAIN_YEARS)
+        if self.DAILY_BIAS:
+            d.update(DAILY_BIAS=self.DAILY_BIAS, DAILY_BIAS_TRAIN_YEARS=self.DAILY_BIAS_TRAIN_YEARS)
         return hashlib.sha256(json.dumps(d).encode()).hexdigest()[:16]
 
 

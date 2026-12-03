@@ -4,7 +4,7 @@ import numpy as np, pandas as pd
 from config import DAILY_LAST_HOUR, model_base, model_tf
 from features import make_features, atr
 from models import select_features, build
-import mtf
+import mtf, bias
 
 log = logging.getLogger("engine")
 
@@ -119,7 +119,7 @@ def period_start(ts, months):
     return pd.Timestamp(year=m // 12, month=m % 12 + 1, day=1)
 
 
-def train_fold(cfg, df, X, fwd, start):
+def train_fold(cfg, df, X, fwd, start, extra=None):
     """Model pre obdobie od 'start'. Uci sa iba zo sviecok pred 'start' (s medzerou H+2 proti uniku)."""
     valid = base_valid(X).values
     before = df.index < start
@@ -143,10 +143,13 @@ def train_fold(cfg, df, X, fwd, start):
         m = build(model_base(name), int(ok.sum()), cfg.MODEL_SEEDS, cfg.MODEL_SEED); m.fit(Xtr[mc].values[ok], y[ok])
         models[name] = m; mcols[name] = mc
         ref[name] = float(np.quantile(m.predict_proba(Xtr[mc].values[ok][-6000:])[:, 1], 0.5))
-    return dict(start=start, cols=cols, mcols=mcols, models=models, ref=ref, rows=len(pos))
+    extra = extra or {}
+    meta = bias.train_meta(cfg, df, X, extra.get("meta_y"), start, build) if cfg.META_FILTER else None
+    daily = bias.train_daily(cfg, extra.get("daily"), start) if cfg.DAILY_BIAS else None
+    return dict(start=start, cols=cols, mcols=mcols, models=models, ref=ref, rows=len(pos), meta=meta, daily=daily)
 
 
-def predict_fold(cfg, fold, X):
+def predict_fold(cfg, fold, X, extra=None):
     P = pd.DataFrame(index=X.index)
     for name in cfg.MODELS:
         p = np.full(len(X), np.nan)                       # model bez dat/treningu = nehlasuje
@@ -157,21 +160,36 @@ def predict_fold(cfg, fold, X):
                 p[ok] = fold["models"][name].predict_proba(X[mc].values[ok])[:, 1]
         P[name] = p
         P[name + "_ref"] = fold["ref"].get(name, 0.5)
+    if cfg.META_FILTER:
+        for k, v in bias.predict_meta(fold.get("meta"), X).items():
+            P[k] = v
+    if cfg.DAILY_BIAS:
+        P["daily_bias"] = bias.predict_daily((extra or {}).get("daily"), fold.get("daily"), X.index)
     return P
+
+
+def prepare_extra(cfg, df, A, pip):
+    """Data pre volitelne filtre (bias.py): vysledky obchodov pre meta modely a denna tabulka."""
+    extra = {}
+    if cfg.META_FILTER:
+        extra["meta_y"] = trade_outcomes(cfg, df, A, pip)
+    if cfg.DAILY_BIAS:
+        extra["daily"] = bias.prepare_daily(cfg, df)
+    return extra
 
 
 def prepare_mtf(cfg, df, A, tf_data):
     return None if cfg.MTF_MODE == "off" else mtf.prepare(cfg, df, A, tf_data or {})
 
 
-def walk_forward(cfg, df, X, fwd, starts, cache=None, progress=False, M=None):
+def walk_forward(cfg, df, X, fwd, starts, cache=None, progress=False, M=None, extra=None):
     """Pre kazde obdobie: natrenuj na minulosti, predikuj dane obdobie."""
     valid = base_valid(X)
     cache = {} if cache is None else cache
     out, folds = [], []
     for i, s in enumerate(starts):
         if s not in cache:
-            cache[s] = train_fold(cfg, df, X, fwd, s)
+            cache[s] = train_fold(cfg, df, X, fwd, s, extra)
             if cache[s] is not None and M is not None:
                 cache[s]["mtf"] = mtf.train_fold(cfg, df, M, s)
         fold = cache[s]
@@ -180,7 +198,7 @@ def walk_forward(cfg, df, X, fwd, starts, cache=None, progress=False, M=None):
         end = s + pd.DateOffset(months=cfg.RETRAIN_MONTHS)
         mask = valid & (df.index >= s) & (df.index < end)
         if mask.any():
-            part = predict_fold(cfg, fold, X[mask])
+            part = predict_fold(cfg, fold, X[mask], extra)
             if M is not None:
                 extra = mtf.predict_fold(cfg, fold["mtf"], M, mask.values)
                 part = pd.concat([part, pd.DataFrame(extra, index=part.index)], axis=1)
@@ -440,12 +458,13 @@ def run_backtest(cfg, df, pip, progress=False, tf_data=None):
         raise RuntimeError("Prilis malo dat na vypocet indikatorov.")
     starts = sorted({period_start(t, cfg.RETRAIN_MONTHS) for t in df.index[valid]})
     M = prepare_mtf(cfg, df, A, tf_data)
-    P, folds = walk_forward(cfg, df, X, fwd, starts, progress=progress, M=M)
+    extra = prepare_extra(cfg, df, A, pip)
+    P, folds = walk_forward(cfg, df, X, fwd, starts, progress=progress, M=M, extra=extra)
     if P.empty:
         raise RuntimeError(f"Ziadne obdobie nema aspon {cfg.MIN_TRAIN_ROWS} treningovych sviecok. "
                            "Stiahni dlhsiu historiu (alebo pouzi nizsi TIMEFRAME).")
     rank = volatility_rank(cfg, A)
-    levels = [apply_vol_filter(cfg, x, rank) for x in level_signals(cfg, P)]
+    levels = [apply_vol_filter(cfg, x, rank) for x in bias.apply(cfg, P, level_signals(cfg, P))]
     sig = levels[0]
     # zahrievanie: prve 2 okna predikcii este nemaju plne prahy ako v live -> do vysledkov sa nerataju
     warm = 2 * cfg.signal_window
@@ -474,7 +493,8 @@ def latest_signal(cfg, df, cache, tf_data=None, pip=None):
     while s <= last:
         starts.append(s); s = s + pd.DateOffset(months=cfg.RETRAIN_MONTHS)
     M = prepare_mtf(cfg, df, A, tf_data)
-    P, folds = walk_forward(cfg, df, X, fwd, starts, cache=cache, M=M)
+    extra = prepare_extra(cfg, df, A, pip)
+    P, folds = walk_forward(cfg, df, X, fwd, starts, cache=cache, M=M, extra=extra)
     if P.empty or P.index[-1] != df.index[-1] or len(P) < need - 100:
         raise RuntimeError("Nedostatok historie na signal (predikcie pre posledne obdobia sa nedaju vytvorit).")
     horizons, mtf_p = {}, None
@@ -484,13 +504,17 @@ def latest_signal(cfg, df, cache, tf_data=None, pip=None):
             raise DataNotReady(f"cakam na aktualne data timeframov: {stale}")
         mtf_p = float(mtf.combine(cfg, P).iloc[-1])
         horizons = {h: float(mtf.combine(cfg, P, horizons=[h]).iloc[-1]) for h in cfg.REG_HORIZONS_HOURS}
-    all_levels = level_signals(cfg, P)
-    raw = all_levels[0]
+    unfiltered = level_signals(cfg, P)
+    raw = unfiltered[0]
+    all_levels = bias.apply(cfg, P, unfiltered)
     rank = volatility_rank(cfg, A)
     filtered = [apply_vol_filter(cfg, x, rank) for x in all_levels]
     final = filtered[0]
     t = df.index[-1]
     probs = {n: (None if pd.isna(P[n].iloc[-1]) else float(P[n].iloc[-1])) for n in cfg.MODELS}
+    for n in ("meta_l", "meta_s", "daily_bias"):
+        if n in P:
+            probs[n] = None if pd.isna(P[n].iloc[-1]) else float(P[n].iloc[-1])
     fallback = int(daily_direction(cfg, P).iloc[-1]) if cfg.DAILY_TRADE else 0
     return dict(time=t, levels=[int(x.iloc[-1]) for x in filtered], fallback=fallback, mtf_p=mtf_p, mtf_horizons=horizons, signal=int(final.iloc[-1]), raw=int(raw.iloc[-1]), vol_rank=float(rank.iloc[-1]),
                 atr=float(A.iloc[-1]), close=float(df.close.iloc[-1]), probs=probs)
