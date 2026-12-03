@@ -77,3 +77,24 @@ def test_fingerprint_changes_when_new_option_on():
     c = make_cfg(LABEL_MIN_ATR=0.0, TRAIN_VOL_MIN_PCT=0.0)
     d = make_cfg(LABEL_MIN_ATR=0.3, TRAIN_VOL_MIN_PCT=0.0)
     assert c.fingerprint() != d.fingerprint()
+
+
+def test_month_end_block():
+    c = make_cfg(SKIP_MONTH_END_DAYS=5)
+    t = pd.to_datetime(["2026-11-23 10:00", "2026-11-24 10:00", "2026-11-30 10:00", "2026-12-01 03:00",
+                        "2026-12-24 10:00", "2026-12-25 10:00"])
+    # november 2026: 30. je pondelok -> poslednych 5 pracovnych dni je 24.-30.11.
+    assert list(engine.month_end_blocked(c, t)) == [False, True, True, False, False, True]
+    assert engine.entry_blocked(c, t[2]) is not None
+    assert engine.month_end_blocked(make_cfg(), t).sum() == 0
+
+
+def test_month_end_block_in_simulate():
+    df = synthetic(3000, seed=3)
+    _, A = engine.make_features(df)
+    sig = pd.Series(np.where(np.arange(len(df)) % 7 == 0, 1, 0), index=df.index)
+    T0 = engine.simulate(make_cfg(), df, A, sig, PIP)
+    c = make_cfg(SKIP_MONTH_END_DAYS=5)
+    T1 = engine.simulate(c, df, A, sig, PIP)
+    assert len(T1) < len(T0)
+    assert not engine.month_end_blocked(c, pd.DatetimeIndex(T1.entry_time)).any()

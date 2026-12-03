@@ -163,6 +163,10 @@ class Config:
         self.ROLLOVER_MODE = _s("ROLLOVER_MODE", "close" if self.ROLLOVER_BLOCK else "off").lower()
         self.ROLLOVER_CLOSE_HOUR = _i("ROLLOVER_CLOSE_HOUR", 22)
         self.LAST_ENTRY_HOUR = _i("LAST_ENTRY_HOUR", 20)
+        # neotvarat nove obchody v poslednych N pracovnych dnoch (Po-Pi) mesiaca podla casu servera; 0 = vypnute.
+        # Obchody bota vstupene v poslednych 5 dnoch mesiaca boli stratove v 9 z 10 rokov (presuny kapitalu
+        # na konci mesiaca, "month-end rebalancing"). Otvorene obchody sa riadia beznymi pravidlami.
+        self.SKIP_MONTH_END_DAYS = _i("SKIP_MONTH_END_DAYS", 0)
         # --- brana pred realnym uctom ---
         self.GATE_MIN_TRADES = _i("GATE_MIN_TRADES", 150)
         self.GATE_MIN_PF = _f("GATE_MIN_PF", 1.15)
@@ -249,6 +253,8 @@ class Config:
             raise ValueError("ROLLOVER_MODE=close: musi platit 0 <= LAST_ENTRY_HOUR < ROLLOVER_CLOSE_HOUR <= 23")
         if self.ROLLOVER_MODE == "block" and self.exit_bars * self.tf_seconds > (24 - len(self.ROLLOVER_HOURS)) * 3600:
             raise ValueError("ROLLOVER_MODE=block: obchod s dlzkou EXIT_BARS/HORIZON_BARS sa nezmesti medzi rollovery")
+        if not 0 <= self.SKIP_MONTH_END_DAYS <= 15:
+            raise ValueError("SKIP_MONTH_END_DAYS: 0 az 15")
         if any(x not in ("dow_onehot", "day") for x in self.FEATURES_EXTRA):
             raise ValueError("FEATURES_EXTRA: povolene su dow_onehot, day")
         if not 1 <= self.MODEL_SEEDS <= 20 or self.MODEL_SEED < 0:
@@ -347,7 +353,7 @@ class Config:
         d = {k: getattr(self, k) for k in keys}
         # nove kluce sa pridaju iba ked su zapnute -> odtlacok starych reportov ostava platny
         d.update({k: getattr(self, k) for k in ("LABEL_MIN_ATR", "TRAIN_VOL_MIN_PCT", "FEATURES_EXTRA",
-                                                        "MODEL_SEED")
+                                                        "MODEL_SEED", "SKIP_MONTH_END_DAYS")
                   if getattr(self, k)})
         if self.MODEL_SEEDS > 1:
             d["MODEL_SEEDS"] = self.MODEL_SEEDS

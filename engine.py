@@ -282,8 +282,26 @@ def crosses_rollover(cfg, times):
     return cfg.ROLLOVER_MODE == "block" and bool(np.isin(pd.DatetimeIndex(times).hour, cfg.ROLLOVER_HOURS).any())
 
 
+def business_days_left(times):
+    """Pocet pracovnych dni (Po-Pi) PO dni casu az do konca jeho mesiaca (bez sviatkov - rovnako v live)."""
+    d = pd.DatetimeIndex(times).normalize()
+    me = d + pd.offsets.MonthEnd(0)
+    one = pd.Timedelta(days=1)
+    return np.busday_count((d + one).values.astype("datetime64[D]"), (me + one).values.astype("datetime64[D]"))
+
+
+def month_end_blocked(cfg, times):
+    """True pre casy v poslednych SKIP_MONTH_END_DAYS pracovnych dnoch mesiaca."""
+    if not cfg.SKIP_MONTH_END_DAYS:
+        return np.zeros(len(times), dtype=bool)
+    return business_days_left(times) < cfg.SKIP_MONTH_END_DAYS
+
+
 def entry_blocked(cfg, entry_bar):
-    """Dovod, preco sa na sviecke entry_bar nesmie vstupit kvoli rolloveru (None = vstup povoleny). Live aj signal."""
+    """Dovod, preco sa na sviecke entry_bar nesmie vstupit (rollover, koniec mesiaca; None = vstup povoleny).
+    Live aj signal."""
+    if month_end_blocked(cfg, [entry_bar])[0]:
+        return f"posledne {cfg.SKIP_MONTH_END_DAYS} pracovne dni mesiaca (SKIP_MONTH_END_DAYS)"
     if cfg.ROLLOVER_MODE == "close":
         if entry_bar.hour in cfg.flat_hours or entry_bar.hour > cfg.LAST_ENTRY_HOUR:
             return (f"mimo casu vstupu (vstup do {cfg.LAST_ENTRY_HOUR}:59, obchody sa zatvaraju od "
@@ -322,6 +340,7 @@ def simulate(cfg, df, A, sig, pip, fallback=None, levels=None):
     hours = df.index.hour.values
     tz = d1_trend_z(cfg, df).values if cfg.TREND_FILTER_EMA_D1 else None
     flat = np.isin(hours, cfg.flat_hours)            # v tychto svieckach nesmie byt nic otvorene
+    month_end = month_end_blocked(cfg, df.index)     # bez novych vstupov na konci mesiaca
     close_mode = cfg.ROLLOVER_MODE == "close"
     pos = df.index.get_indexer(sig.index)
     lv = [x.reindex(sig.index).fillna(0).values for x in (levels or [])]
@@ -351,6 +370,8 @@ def simulate(cfg, df, A, sig, pip, fallback=None, levels=None):
         if same and lv[same][t] != s:           # na dalsi obchod rovnakym smerom treba silnejsi signal
             continue
         if cfg.MAX_SPREAD_PIPS and spr[e] > cfg.MAX_SPREAD_PIPS:
+            continue
+        if month_end[e]:
             continue
         if close_mode:
             if flat[e] or hours[e] > cfg.LAST_ENTRY_HOUR:
