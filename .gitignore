@@ -1,0 +1,7 @@
+.env
+data/
+reports/
+export/
+*.log
+__pycache__/
+manual_tickets.txt
