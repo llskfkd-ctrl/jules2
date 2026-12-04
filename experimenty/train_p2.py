@@ -9,8 +9,9 @@ sys.path.insert(0, "/home/user/jules2")
 import config
 for kv in sys.argv[3:]:
     k, v = kv.split("=", 1); os.environ[k] = v
-cfg = config.Config()
+cfg = config.Config(); config.cfg = cfg               # main.load_data cita config.cfg
 import numpy as np, pandas as pd, engine, main
+main.cfg = cfg
 from models import build, SeedBag
 from features import wilder, rsi
 from sklearn.linear_model import LogisticRegression

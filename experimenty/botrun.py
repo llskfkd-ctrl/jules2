@@ -7,6 +7,7 @@ for kv in sys.argv[2:]:
     k, v = kv.split("=", 1); os.environ[k] = v
 cfg = config.Config()
 import engine, main
+main.cfg = cfg; config.cfg = cfg
 sys.path.insert(0, W); import eval_lib as L
 t0 = time.time()
 df, pip, _ = main.load_data(); tf = main.load_tf_data(df)

@@ -9,8 +9,9 @@ def load(pfile, hseed):
     import config
     for kv in d["overrides"]:
         k, v = kv.split("=", 1); os.environ[k] = v
-    cfg = config.Config()
+    cfg = config.Config(); config.cfg = cfg
     import engine, main
+    main.cfg = cfg
     df, pip, _ = main.load_data(); X, A = engine.make_features(df)
     P = d["P"]; H = pickle.load(open(f"{W}/htf_{hseed}.pkl", "rb")); day = P.index.normalize()
     for k in H: P["h_" + k] = H[k].reindex(day).values

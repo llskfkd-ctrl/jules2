@@ -227,3 +227,13 @@ Pri istote sú pipy vážené lotom a normalizované na rovnakú priemernú veľ
 7 711 obchodov, 24 153 pip, prepad 2 769, žiadny stratový rok (experiment: 7 738 obchodov, 23 956 pip, prepad 2 765).
 S `SKIP_MONTH_END_DAYS=5`: 28 018 pip, prepad 2 178. S `CONF_LOW_LOT=0.5` navyše: 31 258 pip (vážené lotom,
 normalizované), prepad 2 022. Roky 2018–2026: +3 530, +1 282, +4 788, +1 324, +5 567, +8 175, +1 533, +3 307, +751.
+
+## Patterny aj na ostatných timeframoch (lgbm@H4 a MTF regresie M5–H4), seed 0: ešte horšie
+| kombinácia | bez patternov | patterny M15 | patterny všetky TF |
+|---|---|---|---|
+| V1 | 23 956 | 22 912 | 18 850 (1 stratový rok) |
+| V1 + koniec mes. 5 + istota 0,5× | 31 168 | 29 390 | 25 519 (1 stratový rok) |
+
+Poznámka: prvý beh na H1 bol chybný (`main.load_data` čítal globálny config s M15, takže model H1 dostal M15 dáta a
+indikátory vyšších TF sa pozerali do budúcnosti; výsledok 86 886 pip pri prepade 395 bol nereálny). Opravené
+v skriptoch experimentov, H1 sa prepočítava. Behy M15 sa to netýka (TIMEFRAME sa nemenil).
