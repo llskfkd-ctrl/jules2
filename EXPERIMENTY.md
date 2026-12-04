@@ -253,3 +253,14 @@ M15 ostáva výrazne najlepší. Ďalšie seedy H1 sa už nepočítali (rozdiel 
 | **0,6** | 23 230 | **30 310** (prepad 2 221) |
 | 0,7 | 22 272 | 29 519 (prepad 2 633) |
 Žiadny variant nemá stratový rok. 0,6 a 7 pozícií ostáva.
+
+## Plný backtest bota so všetkými novými nastaveniami (seedy 0–2)
+`MODEL_SEEDS=3 SIGNAL_Q=0.6 META_FILTER=true DAILY_BIAS=d1,w,m,q,y SKIP_MONTH_END_DAYS=5 CONF_LOW_LOT=0.5`
+(ostatné z tvojho .env), náklad navyše 0,5 pip/obchod, pipy vážené lotom a normalizované na rovnakú priemernú veľkosť:
+| seed | obchody | pipy | PF pred 2022 / od 2022 (nevážené) | prepad | 2018 | 2019 | 2020 | 2021 | 2022 | 2023 | 2024 | 2025 | 2026 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 6 036 | 31 258 | – | 2 022 | +3 530 | +1 282 | +4 788 | +1 324 | +5 567 | +8 175 | +1 533 | +3 307 | +751 |
+| 1 | 6 127 | 30 732 | 1,36 / 1,37 | 1 929 | +2 122 | +1 718 | +4 858 | +1 398 | +5 988 | +6 820 | +972 | +4 086 | +1 627 |
+| 2 | 6 118 | 32 301 | 1,42 / 1,36 | 2 169 | +3 915 | +1 805 | +4 909 | +1 805 | +5 343 | +6 507 | +1 785 | +3 383 | +1 586 |
+Pôvodný .env na rovnakých dátach: 12 000–13 000 pip, prepad 3 750–4 000, 1–2 stratové roky.
+(Seed 0 je dopočítaný z behu bez dvoch posledných nastavení cez rovnaký kód; seedy 1 a 2 sú priame behy.)
