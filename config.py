@@ -70,6 +70,8 @@ class Config:
         self.LABEL_MODE = _s("LABEL_MODE", "move").lower()
         self.MODELS = [m.strip() for m in _s("MODELS", p["MODELS"]).split(",") if m.strip()]
         self.MIN_AGREE = _i("MIN_AGREE", p["MIN_AGREE"])
+        # vote = kazdy model hlasuje (MIN_AGREE), soft = priemer istoty modelov (len s MAX_POSITIONS=1)
+        self.ENSEMBLE = _s("ENSEMBLE", "vote").lower()
         self.SIGNAL_Q = _f("SIGNAL_Q", p["SIGNAL_Q"])
         self.SL_ATR = _f("SL_ATR", p["SL_ATR"])
         self.TP_ATR = _f("TP_ATR", p["TP_ATR"])          # 0 = bez TP
@@ -228,6 +230,10 @@ class Config:
         voters = len(self.MODELS) + (1 if self.MTF_MODE == "vote" else 0)   # v rezime vote hlasuje aj regresia
         if not 1 <= self.MIN_AGREE <= voters:
             raise ValueError(f"MIN_AGREE musi byt od 1 po pocet hlasujucich ({voters})")
+        if self.ENSEMBLE not in ("vote", "soft"):
+            raise ValueError("ENSEMBLE: vote alebo soft")
+        if self.ENSEMBLE == "soft" and self.MAX_POSITIONS > 1:
+            raise ValueError("ENSEMBLE=soft zatial iba s MAX_POSITIONS=1")
         if not (0 <= self.VOL_MIN_PCT < self.VOL_MAX_PCT <= 1):
             raise ValueError("Musi platit 0 <= VOL_MIN_PCT < VOL_MAX_PCT <= 1")
         if self.DAILY_TRADE and (self.TIMEFRAME == "D1" or not 0 <= self.DAILY_ENTRY_HOUR <= DAILY_LAST_HOUR):
@@ -377,6 +383,8 @@ class Config:
                   if getattr(self, k)})
         if self.MODEL_SEEDS > 1:
             d["MODEL_SEEDS"] = self.MODEL_SEEDS
+        if self.ENSEMBLE != "vote":
+            d["ENSEMBLE"] = self.ENSEMBLE
         if self.META_FILTER:
             d.update(META_FILTER=True, META_LONG_Q=self.META_LONG_Q, META_SHORT_Q=self.META_SHORT_Q,
                      META_TRAIN_YEARS=self.META_TRAIN_YEARS)

@@ -1,0 +1,47 @@
+{
+ "base_env": ".env.example",
+ "configs": {
+  "k01_trade_lfl_2of3": [
+   "LABEL_MODE=trade",
+   "MODELS=logit,forest,lgbm",
+   "MIN_AGREE=2"
+  ],
+  "k02_trade_lfl_3of3": [
+   "LABEL_MODE=trade",
+   "MODELS=logit,forest,lgbm",
+   "MIN_AGREE=3"
+  ],
+  "k03_trade_soft_lfl": [
+   "LABEL_MODE=trade",
+   "MODELS=logit,forest,lgbm",
+   "ENSEMBLE=soft"
+  ],
+  "k04_trade_soft_lf": [
+   "LABEL_MODE=trade",
+   "MODELS=logit,forest",
+   "ENSEMBLE=soft"
+  ],
+  "k05_soft_lfl": [
+   "MODELS=logit,forest,lgbm",
+   "ENSEMBLE=soft"
+  ],
+  "k06_trade_seeds5": [
+   "LABEL_MODE=trade",
+   "MODEL_SEEDS=5"
+  ],
+  "k07_h07_lfl_2of3": [
+   "LABEL_MODE=trade",
+   "SIGNAL_Q=0.10",
+   "EXIT_BARS=24",
+   "MODELS=logit,forest,lgbm",
+   "MIN_AGREE=2"
+  ],
+  "k08_h07_soft_lfl": [
+   "LABEL_MODE=trade",
+   "SIGNAL_Q=0.10",
+   "EXIT_BARS=24",
+   "MODELS=logit,forest,lgbm",
+   "ENSEMBLE=soft"
+  ]
+ }
+}

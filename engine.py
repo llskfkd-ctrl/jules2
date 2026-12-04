@@ -219,10 +219,28 @@ def votes(cfg, P, name):
     return np.where(s.abs() > thr, np.sign(s), 0)
 
 
+def soft_signal(cfg, P):
+    """ENSEMBLE=soft: priemer normovanych odchylok modelov (kazdy model: odchylka od mediany svojich nedavnych
+    predikcii / median jej absolutnej hodnoty), obchod iba ked je priemer v hornom SIGNAL_Q podiele svojich
+    nedavnych hodnot. Vsetko sa pocita len z minulych predikcii (shift(1))."""
+    w = cfg.signal_window
+    Z = []
+    for name in cfg.MODELS:
+        s = P[name] - P[name].rolling(w, min_periods=w // 4).median().shift(1)
+        s = s.fillna(P[name] - P[name + "_ref"])
+        Z.append(s / s.abs().rolling(w, min_periods=w // 4).median().shift(1))
+    c = pd.concat(Z, axis=1).mean(axis=1, skipna=False)
+    thr = c.abs().rolling(w, min_periods=w // 4).quantile(1 - cfg.SIGNAL_Q).shift(1)
+    return pd.Series(np.where(c.abs() > thr, np.sign(c), 0), index=P.index).fillna(0).astype(int)
+
+
 def signals(cfg, P):
-    """+1/-1 ak sa zhodne aspon MIN_AGREE hlasov a ziadny nehlasuje opacne. Regresia (MTF) podla MTF_MODE."""
+    """+1/-1 ak sa zhodne aspon MIN_AGREE hlasov a ziadny nehlasuje opacne. Regresia (MTF) podla MTF_MODE.
+    ENSEMBLE=soft: namiesto hlasovania priemer istoty modelov (soft_signal)."""
     if cfg.MTF_MODE == "only":
         return pd.Series(mtf.votes(cfg, P), index=P.index).astype(int)
+    if getattr(cfg, "ENSEMBLE", "vote") == "soft":
+        return soft_signal(cfg, P)
     V = [votes(cfg, P, n) for n in cfg.MODELS]
     if cfg.MTF_MODE == "vote":
         V.append(mtf.votes(cfg, P))
