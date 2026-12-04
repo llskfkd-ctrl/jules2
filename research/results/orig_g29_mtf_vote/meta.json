@@ -1,0 +1,21 @@
+{
+ "env": ".env.example",
+ "overrides": [
+  "MTF_MODE=vote",
+  "MTF_TIMEFRAMES=M15,M30,H1,H4"
+ ],
+ "cost": [
+  "SPREAD_PIPS=0.6",
+  "SLIPPAGE_PIPS=0.8999999999999999",
+  "SWAP_LONG_PIPS=0.1",
+  "SWAP_SHORT_PIPS=-1.45"
+ ],
+ "fingerprint": "64290549c127437d",
+ "model_seed": 0,
+ "model_seeds": 1,
+ "git": "a9a3867",
+ "data_hash": "b3b0365af25c3b06",
+ "seconds": 759,
+ "n_trades": 764,
+ "timeframe": "H1"
+}
