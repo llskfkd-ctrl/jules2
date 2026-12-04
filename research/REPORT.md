@@ -366,3 +366,36 @@ configuration is demonstrably better. Per-config observations (hindsight, 2020-2
 * Most of the default's 2024-26 profit comes from 2026 (+772 of +853); 2020-2025 together is about +106 pips.
 * Limitation: 2024-2026 had already been looked at (section 9), so the grid was designed with that knowledge;
   the selection rule itself is the safeguard, not the period.
+
+## 15. Round 2 (12/2026): combinations, fine tuning, new models, strategies from the literature
+Everything in this round was pre-registered (rules and success criteria committed before the first run on
+real data): `research/grid/PREREG2.md` (A), `PREREG3.md` (B), `PREREG4.md` (C).
+
+### 15.B Trading rules from published research (`families2.py`, `round2_families.py`)
+18 rules with parameters taken from the papers' descriptions (no fitting): gotobi / Tokyo-fixing (Ito & Yamada
+2017; Bessho, Sugimoto & Suzuki 2023), local-hours depreciation (Breedon & Ranaldo 2013), intraday momentum
+(Gao, Han, Li & Zhou 2018; Elaut et al. 2018), month-end London 4 pm fix reversal (Evans 2018; Melvin & Prins
+2015). Time exits only, one unit, cost model of section 3. Walk-forward selection every January 2012-2026 on
+the past Sharpe since 2008 (only positive scores eligible, else flat).
+
+| EURJPY | trades | net pips | PF | Sharpe | max DD | t |
+|---|---|---|---|---|---|---|
+| select top-1, 2012-2026 | 531 | +633 | 1.11 | 0.17 | 910 | 0.67 |
+| select top-3, 2012-2026 | 1861 | +184 | 1.02 | 0.08 | 894 | 0.31 |
+| all 18 equal weight, 2012-2026 | 46347 | −3343 | 0.92 | −0.98 | 3627 | −6.31 |
+| select top-1, 2024-2026 | 209 | +521 | 1.20 | 0.50 | 486 | 0.88 |
+
+Same rule on other pairs (public H1, 2012-2023): USDJPY top-1 +1407 pips, PF 1.21, t 1.56; GBPJPY top-1
++1512, PF 1.14, t 0.86. **Criterion not met on any pair** (t < 2 everywhere). Observations (hindsight):
+* Session drift (Breedon & Ranaldo) and intraday momentum lose after costs on every pair: the gross effects
+  are 0.5-1 pip per trade against ≈ 1.7-2.4 pips of cost.
+* The gotobi rules were the only ones positive on all three pairs: b05 (short 10-15 JST after the fix) EURJPY
+  PF 1.16 / USDJPY 1.21 / GBPJPY 1.14, b01 (long 07-10 JST) 1.17 / 1.11 / 1.23. Deflated Sharpe of the best
+  of 18: 0.04 (EURJPY), 0.003 (USDJPY), 0.09 (GBPJPY) → not significant.
+
+### 15.C Follow-up on an unseen pair (`round2_audjpy.py`)
+Because b05 was picked in hindsight, it was tested once on AUDJPY H1 (2013-2022, another MT5 feed, never looked
+at before; one-sided criterion PF ≥ 1.10 and t ≥ 1.65): **654 trades, −1118 pips, PF 0.84, t −1.36 → not
+confirmed** (negative in 8 of 10 years). b01 was +189 pips, PF 1.04 (information only). The walk-forward
+selection over all 18 rules on AUDJPY 2015-2022: −292 pips, PF 0.90. Conclusion: the gotobi pattern seen on
+EURJPY / USDJPY / GBPJPY does not carry over; it is not a tradable edge on this evidence.
