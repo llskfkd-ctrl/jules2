@@ -1,7 +1,27 @@
 # EURJPY bot – quantitative research report (12/2026)
 
 ## 0. Summary
-(filled after the final test)
+**Result: no new strategy is recommended for real money. The frozen primary candidate E failed the final
+out-of-sample test** (2024-01 .. 2026-12: 168 trades, −739 pips, PF 0.57, Sharpe −1.52, losing in all three
+years; Monte Carlo P(loss) 99 %). Of the five frozen candidates only C (breakout + LightGBM filter) was
+positive (+273 pips, PF 1.14, Sharpe 0.22, t = 0.39 – not significant). The original bot's H1 default
+configuration was positive on the same period (+853 pips, PF 1.40, Sharpe 0.86, t = 1.43), but its settings
+were chosen in earlier sessions on data that include 2024-2026, so it is not a clean out-of-sample result
+either (section 2).
+
+What the work did deliver:
+* a leak-free research framework (fixed chronological splits, one data loader that physically cuts the test
+  period, freeze + hash + run-once protocol, causality and parity tests, registry of 6 688 runs);
+* a realistic, uniform cost model applied to the original bot too, and an honest baseline of the original bot;
+* `breakout_bot.py`, a small MT5 bot whose live decision path is tested to reproduce the backtest trade for
+  trade (useful as a template, not as a money-maker);
+* evidence on what does *not* work on EURJPY H1 after costs (sections 6, 9) and why the selected candidate
+  failed (section 10): its development edge was not significant once the number of tried configurations is
+  accounted for (deflated Sharpe ratio 0.43 already at 50 effective trials).
+
+Positive development results (E: Sharpe 0.74 / 0.50 / 1.31 on 2008-16 / 2017-21 / 2022-23, 14 of 16 years
+profitable, robust to 2× costs, Monte Carlo P(loss) 0.3 %) did **not** carry over to 2024-2026. That is
+the most important finding of this report.
 
 ## 1. Data
 | dataset | source | period | use |
@@ -59,7 +79,28 @@ Stress tests: costs ×1.5, ×2, +1 pip.
 | `breakout_bot.py` | live/signal/backtest implementation of the final candidate (MT5) |
 
 ## 5. The original bot (baseline)
-(filled in from `research/results/orig_*` – see section 9 for the test period)
+Run unchanged (`engine.run_backtest`, monthly walk-forward on a 5-year window) through
+`research/run_original.py` with the cost model of section 3. Its walk-forward starts in 2017 (broker data begin
+2016-12), so it has no train_ext period.
+
+| configuration | split | trades | net pips | PF | Sharpe | max DD | t |
+|---|---|---|---|---|---|---|---|
+| H1 default (`.env.example`), seed 0 | train 2017-21 | 197 | −285 | 0.90 | −0.24 | 658 | −0.58 |
+| | val 2022-23 | 153 | +333 | 1.11 | 0.38 | 477 | 0.50 |
+| M15 recommended (`.env.odporucane`), seeds 0, 1 | | _M15_BASELINE_ | | | | | |
+
+Weaknesses of the original system found while reproducing it:
+* **cost sensitivity / realism**: the earlier reports used a 0.3 pip spread; with spread ≥ 0.6 + commission
+  0.6 + slippage 0.3 the M15 configuration's edge shrinks markedly (see table above);
+* **contaminated configuration**: settings were tuned on 2016-2026 per-year results (EXPERIMENTY.md), so its
+  2022-2026 numbers are in-sample; the README's real-account gate also includes the tuning years;
+* **seed noise**: LightGBM seeds change individual trades; `MODEL_SEEDS=3` averages but results still move
+  between seeds (seed 0 vs 1 above);
+* **complexity / compute**: 3 voters, MTF regression over 5 timeframes, pyramiding up to 7 positions, many
+  interacting filters → ≈ 2.5 h per walk-forward run, hard to test robustly;
+* **spread data**: `MAX_SPREAD_PIPS=2` filters on the recorded bar spread, whose definition changes over time
+  (6-13 % of bars > 2 pip in 2024-26 vs < 1 % in 2017-23) → the filter behaves differently in recent years;
+* live and backtest code are separate implementations (risk of divergence); the new bot uses one path.
 
 ## 6. Approaches tested (development data only, 2008-2023)
 All numbers in this section: net of the cost model above, daily Sharpe (annualised, by exit day), pips per
@@ -181,3 +222,91 @@ delays are harmless: E Sharpe 0.56-0.80 for 5-45 min delays; D alone 0.60 (5 min
 (30 min); B is unaffected. The live bot acts within seconds of the bar close.
 
 ML seeds: B is deterministic (logistic regression); C varies by seed (fit 0.48-0.54, val 0.81-0.90).
+
+## 9. Final out-of-sample test (run once, 2024-01-01 .. 2026-12-04, `research/final_oos.py`)
+Frozen 2026-12-04 (`research/frozen/FROZEN.json`: SHA-256 of candidates, research code and data; commit
+`911c845`), then run exactly once on the full data with new seeds (101-103). Integrity check: the run
+reproduces every deterministic candidate's development numbers exactly (C differs slightly – other seeds).
+
+| | trades | net pips | PF | Sharpe | Sortino | max DD | expectancy | win rate | t | years 2024 / 2025 / 2026 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| A breakout | 185 | −729 | 0.80 | −0.54 | −1.15 | 1 511 | −3.9 | 28 % | −0.96 | +464 / −1 081 / −112 |
+| B breakout + logit | 103 | −561 | 0.69 | −0.72 | −1.30 | 734 | −5.5 | 28 % | −1.27 | −94 / −374 / −94 |
+| C breakout + LightGBM | 103 | +273 | 1.14 | 0.22 | 0.63 | 845 | +2.7 | 30 % | 0.39 | +872 / −538 / −61 |
+| D Tokyo-range breakout | 65 | −917 | 0.41 | −1.59 | −1.82 | 971 | −14.1 | 38 % | −2.89 | −246 / −395 / −276 |
+| **E = ½ B + ½ D (primary)** | 168 | **−739** | **0.57** | **−1.52** | −2.23 | 756 | −4.4 | 32 % | −2.71 | −170 / −384 / −185 |
+| original H1 default (seed 0) | 113 | +853 | 1.40 | 0.86 | 1.33 | 335 | +7.5 | 58 % | 1.43 | +206 / −125 / +772 |
+| original M15 recommended | _M15_TEST_ | | | | | | | | | |
+
+E in % of equity (each sleeve trade risks 0.25 % at its initial stop, simple sum): −12.4 % over the test,
+2024 / 2025 / 2026 = −4.9 / −5.0 / −2.4 %, max DD 12.6 %, PF 0.56, Sharpe −1.69.
+
+Stress on the test period (Sharpe): E cost ×2 −1.84, delay 1 bar −1.10; C cost ×1.5 0.06, cost ×2 −0.19,
+delay 1 bar −0.64; original H1 cost +1 pip 0.74. C seeds 101 / 102 / 103: 0.22 / 0.27 / 0.23.
+
+Monte Carlo on the test trades (5 000 resamples, trade bootstrap / 20-day block bootstrap of daily P&L):
+| | P(loss) trades | P(loss) blocks | Sharpe p5 / median | max DD p95 |
+|---|---|---|---|---|
+| A | 83 % | 74 % | −2.73 / −0.60 | 2 559 |
+| B | 89 % | 85 % | −2.27 / −0.71 | 1 338 |
+| C | 37 % | 43 % | −1.72 / 0.15 | 1 372 |
+| D | 99.9 % | 99.8 % | −2.44 / −1.65 | 1 522 |
+| E | 99.4 % | 99.3 % | −2.88 / −1.53 | 1 222 |
+| original H1 default | 7 % | 6 % | −0.03 / 0.79 | 646 |
+
+Regimes on the test period (trades / net pips / PF): E bull 38 / −74 / 0.75, bear 14 / −121 / 0.26,
+sideways 116 / −544 / 0.56; original H1 default bull 25 / −16 / 0.97, bear 21 / +453 / 2.46, sideways
+67 / +416 / 1.32.
+
+## 10. Why the candidates failed (post-mortem – diagnostics only, nothing re-tuned)
+* **Not costs, not data.** Per trade, gross P&L turned negative: B +9.7 (2008-16) / +7.8 (2017-23) → −3.2 pips
+  (2024-26); D +7.9 / +6.4 → −12.0 pips. Costs rose (1.66 → 2.16 pip per trade because the recorded spread is
+  wider in 2024-26), but even at zero cost E would have lost. Bar counts and volatility in 2024-26 are normal
+  (ATR 19-25 pips, like 2022-23).
+* **Regime.** 2024-26 EURJPY trended up (155 → 184) with sharp reversals (carry unwind 08/2024, interventions).
+  Breakout longs lost (A long PF 0.56); Tokyo-range breakouts failed on both sides (D short PF 0.25).
+* **Selection bias (the main methodological lesson).** The search tried ≈ 6 500 configurations with
+  ≥ 150 trades; the cross-trial standard deviation of the annual fit Sharpe was 0.31. The Deflated Sharpe Ratio
+  of E's fit Sharpe (0.66 over 2008-21, skew/kurtosis-adjusted) is 0.79 / 0.43 / 0.19 / 0.01 for 10 / 50 /
+  200 / 6 531 effectively independent trials. Even a conservative 50 independent trials makes E's development
+  edge indistinguishable from the best of noise. Plateau tests, cost stress, bootstrap Monte Carlo, other
+  feeds and other pairs all passed – none of these corrects for how many strategies were looked at, and
+  bootstrap Monte Carlo on in-sample trades inherits the in-sample edge. The validation period (2 years,
+  75-130 trades) was too short and was looked at many times (N = 240 and the meta filter were chosen partly
+  on it), so it did not act as an independent check.
+* What would have been needed: DSR / White's reality check as a gate before freezing, a longer untouched
+  validation period, and far fewer, pre-registered hypotheses.
+
+## 11. Weaknesses and limitations of this study
+* The original bot's configuration was tuned on data including the test years → its test numbers are optimistic
+  and cannot be compared on equal terms; its H1 test t-stat (1.43) is not significant either.
+* Only one broker feed for 2017-2026; public feed for 2008-2016 with the broker's median spread profile.
+* Recorded spreads are inconsistent; the cost floor of 0.6 pip may be optimistic in news / rollover hours.
+* 3 years of test, 65-185 trades per candidate → wide confidence intervals in both directions; C's positive
+  result is not significant (P(loss) 37-43 %).
+* Hourly bars: intrabar order of SL/TP is approximated (stop first).
+
+## 12. How to reproduce
+```
+python -m pytest -q tests research/tests                          # parity, causality, live-replay tests (24)
+python research/explore_families.py                               # 6.1
+python research/optimize.py donchian tpe 400 1                     # 6.2 (family, method random|tpe|ga, n, seed)
+python research/select.py donchian 20                              # plateau test + validation
+python research/exp_meta.py; python research/exp_meta2.py          # 6.4
+python research/robust.py research/candidates/E_portfolio_B_D.json # 8
+python research/summary_dev.py                                     # 7
+python research/run_original.py .env.example h1default_s0 MODEL_SEED=0   # original bot baseline
+python research/eval_original.py h1default_s0                      # its development numbers
+python research/final_oos.py run --baseline h1default_s0           # refuses: already run (use only after a new freeze)
+python research/report_tables.py final                             # tables of section 9
+```
+Data: `data/EURJPY_{M5..H4}.csv` (broker export, hashes in `research/data_hashes.txt`) and the public files
+listed in section 1 in `rawdata/`. The registry of all runs: `research/results/registry.jsonl.gz`.
+
+## 13. Recommendation
+* Do **not** trade candidates A-E with real money. `breakout_bot.py` stays with `BRK_LIVE_ORDERS=false` by
+  default; it is useful as a tested template (one decision path for backtest and live).
+* The test period is now spent: any further tuning on 2024-2026 makes it in-sample. New ideas need new
+  untouched data (e.g. forward demo trading from 12/2026, or other pairs / periods not yet looked at).
+* For the original bot: re-evaluate with the cost model of section 3 and on forward data only before
+  relying on it; its 2024-26 result is encouraging but not independent of its tuning history.

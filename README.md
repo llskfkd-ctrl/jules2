@@ -176,8 +176,10 @@ Novy, jednoduchsi system vedla povodneho bota (povodne subory su nezmenene). Pod
 vysledky a slabiny: `research/REPORT.md`.
  - delenie dat: vyvoj 2008-2021, validacia 2022-2023, finalny test 2024-01..2026-12 spusteny raz po zmrazeni
  - naklady: spread min. 0.6 pip + provizia 0.6 + sklz 0.3 + swapy (rovnake aj pre povodneho bota)
- - strategia E (odporucana na demo): 1/2 H1 breakout 240 sviecok s ML filtrom (logisticka regresia,
-   pretrenovana kazdy januar) + 1/2 breakout tokijskeho rozpatia (vstup 11-15 h, koniec do 22 h)
+ - strategia E: 1/2 H1 breakout 240 sviecok s ML filtrom (logisticka regresia, pretrenovana kazdy januar)
+   + 1/2 breakout tokijskeho rozpatia (vstup 11-15 h, koniec do 22 h)
+ - VYSLEDOK: na vyvojovych datach 2008-2023 dobra (Sharpe 0.5-1.3), vo finalnom teste 2024-2026 STRATOVA
+   (-739 pip, PF 0.57, strata v kazdom roku). NEPOUZIVAT na realnom ucte. Dovody: research/REPORT.md, cast 10.
 
     python breakout_bot.py backtest      test na data/EURJPY_H1.csv (+ data/EURJPY_H1_pre2016.csv)
     python breakout_bot.py signal        aktualny signal, nic neobchoduje
