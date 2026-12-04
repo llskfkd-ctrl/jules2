@@ -1,0 +1,33 @@
+{
+ "geom": "G2",
+ "pool": [
+  "USDJPY",
+  "GBPJPY"
+ ],
+ "ens": "hard3of5",
+ "q": null,
+ "models": [
+  "logit",
+  "lgbm",
+  "et",
+  "knn",
+  "mlp"
+ ],
+ "chosen_by": "fxml/DEV_PLAN.md iteration 2 gate; fxml/logs/dev_iter2.log",
+ "dev": {
+  "fit": 0.7222126212737678,
+  "val": 0.04456742275468867
+ },
+ "dsr_fit_N": 32,
+ "dsr_fit": 0.14524647615238384,
+ "sha256": {
+  "fxml/features.py": "9b4a8cfe26ef7b440dfd0c06a02ade91033435e9e6db2a3dbc48973b157f5bdf",
+  "fxml/labels.py": "947afcc2b9f4e15751d5fe4f96910a7fa00a746b2d3bb921200895dee1e0a354",
+  "fxml/models.py": "c85f8c26375572154c307cacc5813faeb86cf9a70ec2cedc4219ddf524b66fa6",
+  "fxml/wf.py": "cab24a27ab9df3365c0f14a6b8568248bb4cc6c0fe1f01cf41db8850d4aac836",
+  "fxml/evaluate.py": "762a49bc484eff71855c0cf880bb0da96ca2af65b7839e2eece80a243e982a72",
+  "fxml/bot.py": "43a66e2477745ebcb6000e1681d0974187a711c05046378cc129fab93b2f8057",
+  "research/bt.py": "a4a33c98ef4925bbadf047b2e142dc5c45562a302e018e03ad3ec7d7ec3c8f1c",
+  "research/common.py": "e24b1b0d35d0539a4eb4826eca4bedf0cc601ca8787a52318e4c0564f93e6107"
+ }
+}
