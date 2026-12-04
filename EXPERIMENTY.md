@@ -264,3 +264,14 @@ M15 ostáva výrazne najlepší. Ďalšie seedy H1 sa už nepočítali (rozdiel 
 | 2 | 6 118 | 32 301 | 1,42 / 1,36 | 2 169 | +3 915 | +1 805 | +4 909 | +1 805 | +5 343 | +6 507 | +1 785 | +3 383 | +1 586 |
 Pôvodný .env na rovnakých dátach: 12 000–13 000 pip, prepad 3 750–4 000, 1–2 stratové roky.
 (Seed 0 je dopočítaný z behu bez dvoch posledných nastavení cez rovnaký kód; seedy 1 a 2 sú priame behy.)
+
+## Model „zober zisk“ nad plnou kombináciou (seedy 0–3)
+Najhorší seed 30 310 → 30 834–31 001 (P > 0,75–0,85); seed 2 a 3 mierne horšie. Šum → do bota sa nedáva.
+
+## Kontrola live cesty (`engine.latest_signal`) so všetkými novými nastaveniami
+Pri kontrole sa našla chyba v mojej úprave `walk_forward`: predikcie MTF prepisovali dáta filtrov, takže od druhého
+obdobia meta a denné modely nemali predpoveď (v live aj v `python main.py backtest` by `META_FILTER` zablokoval
+všetko). Opravené + test. Experimenty to neovplyvnilo (bežali cez vlastný walk-forward s ukladaním na disk).
+Po oprave: studený štart ~3,5 min (10 mesačných modelov, MODEL_SEEDS=3), potom ~8 s na sviečku; signály všetkých 7
+úrovní pyramídovania aj zmenšenie lotu sa na 6 z 6 porovnaných sviečok zhodujú s backtestom (2 sviečky v pondelok
+o 00:00/00:45 live správne odloží – posledná H4 sviečka je z piatka, pôvodné správanie bota).
