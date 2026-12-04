@@ -1,0 +1,20 @@
+{
+ "name": "C_breakout_meta_lgbm",
+ "family": "breakout",
+ "params": {
+  "N": 240,
+  "sl": 1.0,
+  "trail": 4.0
+ },
+ "meta": {
+  "kind": "lgbm",
+  "q": 0.5,
+  "seeds": 5,
+  "min_trades": 250,
+  "first_year": 2012
+ },
+ "sizing": {
+  "mode": "fixed_risk",
+  "risk_pct": 0.5
+ }
+}

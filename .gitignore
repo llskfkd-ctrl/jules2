@@ -5,3 +5,6 @@ export/
 *.log
 __pycache__/
 manual_tickets.txt
+rawdata/
+research/results/registry.jsonl
+research/logs/

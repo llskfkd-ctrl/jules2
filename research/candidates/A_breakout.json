@@ -1,0 +1,14 @@
+{
+ "name": "A_breakout",
+ "family": "breakout",
+ "params": {
+  "N": 240,
+  "sl": 1.0,
+  "trail": 4.0
+ },
+ "meta": null,
+ "sizing": {
+  "mode": "fixed_risk",
+  "risk_pct": 0.5
+ }
+}
