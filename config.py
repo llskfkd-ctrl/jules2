@@ -218,7 +218,7 @@ class Config:
         self._check()
 
     def _check(self):
-        bad = [m for m in self.MODELS if model_base(m) not in ("logit", "lgbm", "forest", "mlp")
+        bad = [m for m in self.MODELS if model_base(m) not in ("logit", "lgbm", "forest", "mlp", "hgb", "rf", "nb")
                or (model_tf(m) is not None and model_tf(m) not in TF_SECONDS)]
         if bad or not self.MODELS:
             raise ValueError(f"MODELS: povolene su logit,lgbm,forest,mlp, volitelne s @TF, napr. lgbm@H4 "

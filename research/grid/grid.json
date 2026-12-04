@@ -1,0 +1,109 @@
+{
+ "base_env": ".env.example",
+ "configs": {
+  "g00_default": [],
+  "g01_logit": [
+   "MODELS=logit",
+   "MIN_AGREE=1"
+  ],
+  "g02_forest": [
+   "MODELS=forest",
+   "MIN_AGREE=1"
+  ],
+  "g03_lgbm": [
+   "MODELS=lgbm",
+   "MIN_AGREE=1"
+  ],
+  "g04_mlp": [
+   "MODELS=mlp",
+   "MIN_AGREE=1"
+  ],
+  "g05_hgb": [
+   "MODELS=hgb",
+   "MIN_AGREE=1"
+  ],
+  "g06_rf": [
+   "MODELS=rf",
+   "MIN_AGREE=1"
+  ],
+  "g07_nb": [
+   "MODELS=nb",
+   "MIN_AGREE=1"
+  ],
+  "g08_lgbm_logit": [
+   "MODELS=lgbm,logit"
+  ],
+  "g09_lgbm_forest": [
+   "MODELS=lgbm,forest"
+  ],
+  "g10_logit_forest_lgbm_2of3": [
+   "MODELS=logit,forest,lgbm",
+   "MIN_AGREE=2"
+  ],
+  "g11_four_3of4": [
+   "MODELS=logit,forest,lgbm,hgb",
+   "MIN_AGREE=3"
+  ],
+  "g12_lgbm_lgbmH4": [
+   "MODELS=lgbm,lgbm@H4"
+  ],
+  "g13_horizon6": [
+   "HORIZON_BARS=6"
+  ],
+  "g14_horizon24": [
+   "HORIZON_BARS=24"
+  ],
+  "g15_q010": [
+   "SIGNAL_Q=0.10"
+  ],
+  "g16_q030": [
+   "SIGNAL_Q=0.30"
+  ],
+  "g17_sl15_notp": [
+   "SL_ATR=1.5",
+   "TP_ATR=0"
+  ],
+  "g18_sl3_tp6": [
+   "SL_ATR=3.0",
+   "TP_ATR=6.0"
+  ],
+  "g19_label_trade": [
+   "LABEL_MODE=trade"
+  ],
+  "g20_nofilter_vol": [
+   "VOL_MIN_PCT=0.0"
+  ],
+  "g21_trend_d1": [
+   "TREND_FILTER_EMA_D1=50"
+  ],
+  "g22_meta": [
+   "META_FILTER=true"
+  ],
+  "g23_daily_bias": [
+   "DAILY_BIAS=d1,w,m"
+  ],
+  "g24_positions3": [
+   "MAX_POSITIONS=3"
+  ],
+  "g25_close_opposite": [
+   "CLOSE_ON_OPPOSITE=true"
+  ],
+  "g26_train3y": [
+   "TRAIN_YEARS=3"
+  ],
+  "g27_exit24": [
+   "EXIT_BARS=24"
+  ],
+  "g28_seeds3_lgbm_forest": [
+   "MODELS=lgbm,forest",
+   "MODEL_SEEDS=3"
+  ],
+  "g29_mtf_vote": [
+   "MTF_MODE=vote",
+   "MTF_TIMEFRAMES=M15,M30,H1,H4"
+  ],
+  "g30_no_spread_filter": [
+   "MAX_SPREAD_PIPS=0"
+  ]
+ }
+}

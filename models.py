@@ -3,7 +3,8 @@ import warnings
 import numpy as np, lightgbm as lgb
 from sklearn.exceptions import ConvergenceWarning
 from sklearn.linear_model import LogisticRegression
-from sklearn.ensemble import ExtraTreesClassifier
+from sklearn.ensemble import ExtraTreesClassifier, HistGradientBoostingClassifier, RandomForestClassifier
+from sklearn.naive_bayes import GaussianNB
 from sklearn.neural_network import MLPClassifier
 from sklearn.preprocessing import StandardScaler
 from sklearn.pipeline import make_pipeline
@@ -78,4 +79,15 @@ def _build(name, n, off=0):
     if name == "mlp":
         return make_pipeline(StandardScaler(), MLPClassifier(hidden_layer_sizes=(32, 16), alpha=0.1, batch_size=512,
                                                              learning_rate_init=5e-4, max_iter=25, random_state=3 + off))
+    # dalsie modely (12/2026, research/grid): predvolby bota ich nepouzivaju
+    if name == "hgb":
+        return HistGradientBoostingClassifier(max_iter=200, learning_rate=0.03, max_leaf_nodes=15,
+                                              min_samples_leaf=max(50, min(1000, n // 30)), l2_regularization=10.0,
+                                              early_stopping=False, random_state=5 + off)
+    if name == "rf":
+        return RandomForestClassifier(n_estimators=200, max_depth=6, min_samples_leaf=max(30, min(300, n // 100)),
+                                      max_features=0.3, max_samples=0.5, bootstrap=True, random_state=6 + off,
+                                      n_jobs=1)
+    if name == "nb":
+        return make_pipeline(StandardScaler(), GaussianNB())
     raise ValueError(name)
