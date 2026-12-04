@@ -1,0 +1,71 @@
+{
+ "base_env": ".env.example",
+ "configs": {
+  "t01_H4_hours": [
+   "TIMEFRAME=H4",
+   "HORIZON_BARS=3",
+   "EXIT_BARS=6",
+   "LABEL_MODE=trade",
+   "SIGNAL_Q=0.10",
+   "MODELS=logit,forest,lgbm",
+   "MIN_AGREE=2",
+   "SL_ATR=2.0",
+   "TP_ATR=3.0"
+  ],
+  "t02_H4_bars": [
+   "TIMEFRAME=H4",
+   "HORIZON_BARS=12",
+   "EXIT_BARS=24",
+   "LABEL_MODE=trade",
+   "SIGNAL_Q=0.10",
+   "MODELS=logit,forest,lgbm",
+   "MIN_AGREE=2",
+   "SL_ATR=2.0",
+   "TP_ATR=3.0"
+  ],
+  "t03_M30_hours": [
+   "TIMEFRAME=M30",
+   "HORIZON_BARS=24",
+   "EXIT_BARS=48",
+   "LABEL_MODE=trade",
+   "SIGNAL_Q=0.10",
+   "MODELS=logit,forest,lgbm",
+   "MIN_AGREE=2",
+   "SL_ATR=2.0",
+   "TP_ATR=3.0"
+  ],
+  "t04_M30_bars": [
+   "TIMEFRAME=M30",
+   "HORIZON_BARS=12",
+   "EXIT_BARS=24",
+   "LABEL_MODE=trade",
+   "SIGNAL_Q=0.10",
+   "MODELS=logit,forest,lgbm",
+   "MIN_AGREE=2",
+   "SL_ATR=2.0",
+   "TP_ATR=3.0"
+  ],
+  "t05_M15_hours": [
+   "TIMEFRAME=M15",
+   "HORIZON_BARS=48",
+   "EXIT_BARS=96",
+   "LABEL_MODE=trade",
+   "SIGNAL_Q=0.10",
+   "MODELS=logit,forest,lgbm",
+   "MIN_AGREE=2",
+   "SL_ATR=2.0",
+   "TP_ATR=3.0"
+  ],
+  "t06_M15_bars": [
+   "TIMEFRAME=M15",
+   "HORIZON_BARS=12",
+   "EXIT_BARS=24",
+   "LABEL_MODE=trade",
+   "SIGNAL_Q=0.10",
+   "MODELS=logit,forest,lgbm",
+   "MIN_AGREE=2",
+   "SL_ATR=2.0",
+   "TP_ATR=3.0"
+  ]
+ }
+}
