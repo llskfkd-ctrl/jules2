@@ -1,0 +1,21 @@
+{
+ "env": ".env.example",
+ "overrides": [
+  "LABEL_MODE=trade",
+  "EXIT_BARS=24"
+ ],
+ "cost": [
+  "SPREAD_PIPS=0.6",
+  "SLIPPAGE_PIPS=0.8999999999999999",
+  "SWAP_LONG_PIPS=0.1",
+  "SWAP_SHORT_PIPS=-1.45"
+ ],
+ "fingerprint": "f4e9dcd0e9e1ff9e",
+ "model_seed": 0,
+ "model_seeds": 1,
+ "git": "fb256b3",
+ "data_hash": "b3b0365af25c3b06",
+ "seconds": 735,
+ "n_trades": 449,
+ "timeframe": "H1"
+}
