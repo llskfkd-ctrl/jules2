@@ -139,7 +139,8 @@ if os.environ.get("SMOKE"):
     Pp = predict_fold(cfg, fo, X[m & engine.base_valid(X)])
     print(Pp.describe().T.round(3).to_string()); print("denne riadky:", int(dvalid.sum()), "smer dna >0:", round(float((DY[dvalid] > 0).mean()), 3))
     sys.exit()
-res = engine.run_backtest(cfg, df, pip, tf_data=tf_data)
+import ckpt; ckpt.patch(os.path.dirname(os.path.abspath(__file__)) + "/ck_" + sys.argv[2])
+res = engine.run_backtest(cfg, df, pip, tf_data=tf_data, progress=True)
 pickle.dump(dict(P=res["P"], trades=res["trades"], first=res["signals"].index[0], overrides=sys.argv[3:]),
             open(f"{os.path.dirname(env)}/P2_{tag}.pkl", "wb"))
 print(tag, "hotovo", round(time.time() - t0), "s")

@@ -113,3 +113,55 @@ pomáhajú iba od 2022 (zachytávajú trend). Ich **priemer** je najlepší.
 - Slabý rok pre všetky varianty je **2024** (+10 až +845 pip).
 - Riziká: testovalo sa veľa variantov (výber je optimistický, hoci ho overil nezávislý seed); náklad 0,5 pip
   je odhad; zisk od 2022 stále závisí hlavne od longov v rastovom trende.
+
+---
+
+# Kolo 4: výstupy, veľkosť pozície, kalendár (12/2026)
+
+Všetko nad odporúčanou kombináciou **V1** (SIGNAL_Q 0,6, MTF_Q 0,3, tvoj rozvrh pyramídovania, short model top30 +
+long model > medián + denný filter `priemer 5`, 7 pozícií), seedy 0–2, náklad navyše 0,5 pipu/obchod.
+„min“ = najhorší seed. Simulátor `experimenty/sim_exit.py` je kópia `engine.simulate` s háčikmi na predčasný výstup;
+bez háčikov dáva presne rovnaké obchody (overené).
+
+## Predčasný výstup (pred SL/TP/22:00) – všetko horšie než držať obchod
+| variant | pipy min (3 seedy) | max. prepad | stratové roky (max) |
+|---|---|---|---|
+| **držať (súčasný stav)** | **22 734** | 2 902 | 0 |
+| SL na vstup po +1 / 1,5 / 2 / 2,5 ATR | 11 374 / 14 029 / 14 547 / 16 700 | 2 500–2 970 | 1–2 |
+| trailing stop 1,5 / 2 / 3 / 4 ATR | 9 027 / 12 583 / 17 155 / 19 867 | 2 510–3 010 | 1–3 |
+| zatvoriť po 8–32 sviečkach, ak nie je v zisku | 18 658 – 21 904 | 2 880–3 120 | 0–1 |
+| zatvoriť pri opačnom (nefiltrovanom) signále | 22 404 – 23 505 | ~2 900 | 0 |
+| **ML model výstupu** (predpovedá zostávajúci zisk obchodu, walk-forward po štvrťrokoch) | 10 440 – 22 363 | 2 410–3 260 | 0–3 |
+| ML model, miesto ostáva obsadené (iba účinok výstupu) | 12 750 – 22 896 | 2 370–2 870 | 0–2 |
+Dôvod: zisk bota tvorí pravý chvost (TP 100 vs. SL 30, dlhé držanie v trende). Každý predčasný výstup ho skracuje.
+Čím menej obchodov ML model zavrie, tým bližšie je k „držať“ – nikdy ho neprekonal. Čas zatvárania 22:00 /
+posledný vstup 20:00 je tiež najlepší z testovaných (21/19, 20/18, 23/21, 22/21, 22/19, 22/17).
+
+## Veľkosť pozície (lot) – rovnaké vstupy, rovnaká priemerná veľkosť
+| variant | pipy min | max. prepad | pomer zisk/prepad (min) | stratové roky |
+|---|---|---|---|---|
+| rovnaká veľkosť | 22 734 | 2 902 | 7,8 | 0 |
+| **súčet istoty modelov: dolná tretina 0,5×** | **25 783** | 3 043 | **8,9** | 0 |
+| súčet istoty lineárne (0,5–1,5×) | 23 877 | 2 937 | 8,2 | 0 |
+| volatility targeting (denná vol. 20/250 dní) | 21 003 | 2 935 | 7,7 | 1 |
+| volatility targeting (ATR M15) | 22 844 | 3 252 | 7,1 | 2 |
+| equity curve filter (pod MA100/MA300 → 0,5×) | 19 351 / 20 582 | 2 513 / 2 495 | 7,8 / 8,3 | 2 |
+Súčet istoty = percentil (voči minulosti) long/short modelu + lgbm + lgbm@H4 + MTF + denného modelu v smere obchodu.
+Volatility targeting a equity curve filter nepomohli (zhoda s literatúrou: pri FX menší prínos, filter krivky
+skôr znižuje zisk).
+
+## Koniec mesiaca
+Obchody vstúpené v **posledných 5 pracovných dňoch mesiaca** boli stratové v 9 z 10 rokov (výnimka 2022), pri
+všetkých 3 seedoch, pred aj od 2022. Najhoršie sú 2.–4. deň pred koncom; posledný deň je kladný. Zlé sú longy aj
+shorty, takže nejde o jednoduchý smer – bot má v tomto období jednoducho menšiu výhodu (pravdepodobne presuny
+kapitálu na konci mesiaca, „month-end rebalancing“).
+| posledných N prac. dní bez vstupov | pipy min | prepad | stratové roky |
+|---|---|---|---|
+| 0 (súčasný stav) | 22 734 | 2 902 | 0 |
+| 4 | 27 012 | 3 066 | 0 |
+| **5** | **27 688** | **2 333** | 0 |
+| 6 | 26 646 | 2 000 | 0 |
+| 7 | 22 042 | 2 000 | 0 |
+Pri pôvodnom nastavení (bez filtrov) 5 dní: 11 988 → 14 498 pipov, prepad 4 023 → 2 916.
+V bote je to voliteľné `SKIP_MONTH_END_DAYS` (predvolene 0). Lepšia cesta (skúša sa): dať meta modelom kalendárne
+indikátory, aby sa obchody na konci mesiaca naučili filtrovať samy.
