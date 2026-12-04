@@ -275,3 +275,29 @@ všetko). Opravené + test. Experimenty to neovplyvnilo (bežali cez vlastný wa
 Po oprave: studený štart ~3,5 min (10 mesačných modelov, MODEL_SEEDS=3), potom ~8 s na sviečku; signály všetkých 7
 úrovní pyramídovania aj zmenšenie lotu sa na 6 z 6 porovnaných sviečok zhodujú s backtestom (2 sviečky v pondelok
 o 00:00/00:45 live správne odloží – posledná H4 sviečka je z piatka, pôvodné správanie bota).
+
+## Kolo 5: hladanie nastaveni (max pipy, min. stratovych mesiacov) + samostatne patternove modely
+
+Metrika: naklad 0.5 pip/obchod, pipy od 2018 vazene lotom (normalizovane na priemerny lot 1), 107 mesiacov (2018-01 az 2026-11).
+Vyber na seedoch 0-3 (najhorsi seed), overenie bez dalsieho ladenia na seedoch 4, 5, 6.
+
+- Kolo 1 (`experimenty/gs.py s 1`): 648 kombinacii SQ x MQ x rozvrh pyramidy x pozicie x meta short x meta long x denny model.
+  Denny model je vo vsetkych najlepsich, 7 pozicii > 5, meta short 0.3 najlepsie.
+- Kolo 2 (`gs.py s 2`): koniec mesiaca 0/3/4/5/6, lot pri nizkej istote 1/0.5/0.25, patternovy filter.
+  Najvacsi prinos: CONF_LOW_LOT 0.25. Koniec mesiaca 5 ostava najlepsi. Patternovy filter (jeden spolocny model) nepomaha.
+- Samostatne patternove modely (`patmodel.py s fib|engulf|candle|trend`, `gs3.py`): 4 lgbm modely (Fibonacci urovne M15/H1/H4/D1,
+  engulfing/harami/outside, pin/doji/hviezdy, trend/prierazy), kazdy s vahou; vazene skore ako dalsi hlas k MIN_AGREE alebo filter.
+  Ziadna kombinacia nezvysila pipy (najlepsie: -7 % pipov). Filter "iba trend" znizil stratove mesiace 39 -> 34 (priemer),
+  ale za -20 % pipov -> nepouzite.
+
+| Nastavenie | seedy 0-3 najhorsi pips | max strat. mes. | max DD | seedy 4-6 najhorsi pips | max strat. mes. | max DD | stratovy rok |
+|---|---|---|---|---|---|---|---|
+| V1 (SQ0.6, tvoj rozvrh, istota 0.5) | 29 231 | 41 | 2 221 | 28 199 | 42 | 2 097 | 0 |
+| A: V1 + istota 0.25 | 30 879 | 41 | 2 270 | 29 474 | 42 | 2 250 | 0 |
+| B: SQ0.7, rovnomerny rozvrh, istota 0.25 | 33 757 | 39 | 3 065 | 32 063 | 44 | 2 758 | 1 (seed 4-6) |
+| **C: B + long bez meta (META_LONG_Q=1)** | **33 724** | **38** | 3 966 | **33 640** | **41** | 3 615 | **0** |
+| D: B + koniec mesiaca 6 | 33 163 | 39 | 3 635 | 31 460 | 45 | 2 543 | 0 |
+| E: SQ0.6 MQ0.4 rovnomerny, istota 0.25 | 32 888 | 41 | 2 850 | 31 551 | 39 | 2 566 | 0 |
+
+Plny backtest bota (seed 0, kod v repozitari): V1 30 258 pips / DD 2 022 / 42 strat. mesiacov; **C 34 730 / 3 373 / 37**; E 32 647 / 2 580 / 42.
+Vybrane C (`.env.odporucane`). E je opatrnejsia alternativa s nizsim DD.
