@@ -51,6 +51,23 @@ Test 2016-2026: +34071 pip, PF 1.34, prepad 1627 (bez nich +31786, PF 1.29, prep
 2024 +2192 (+1505). Testovane a nepomohlo: menej pozicii pri vysokej volatilite, prestavka po seriach SL,
 meta-model (lgbm) ako filter vstupov.
 
+## Filtre a velkost podla istoty (12/2026, EXPERIMENTY.md kolo 3 a 4)
+Vsetko je volitelne a predvolene vypnute. Zapnutie meni odtlacok -> treba novy `backtest` pred realnym uctom.
+```
+MODEL_SEEDS=3
+SIGNAL_Q=0.6
+META_FILTER=true          # long/short modely ucene na vysledku obchodu podla pravidiel bota
+META_LONG_Q=0.5           # long iba ak je long model nad svojim nedavnym medianom
+META_SHORT_Q=0.3          # short iba ak je short model v hornych 30 % svojich hodnot
+DAILY_BIAS=d1,w,m,q,y     # denne modely smeru dna z predoslych dni/tyzdnov/mesiacov/stvrtrokov/rokov (priemer)
+SKIP_MONTH_END_DAYS=5     # bez novych vstupov v poslednych 5 pracovnych dnoch mesiaca
+CONF_LOW_LOT=0.5          # obchod s najnizsou istotou modelov (dolna tretina) ma polovicny lot
+```
+Test na 3 seedoch (naklad navyse 0,5 pip/obchod): najhorsi seed 22 734 pip (iba META_FILTER + DAILY_BIAS +
+SIGNAL_Q 0.6) -> 30 310 pip so vsetkym, prepad 2 900 -> 2 200, kazdy rok 2018-2026 v zisku.
+`CONF_LOW_LOT=0.5` pri LOT_SCHEDULE s 0.01 nefunguje (0.005 sa zaokruhli na 0 a obchod sa neotvori) - lot zdvojnasob.
+Predcasne vystupy (breakeven, trailing stop, ML model vystupu) a patterny ako indikatory boli v teste horsie.
+
 ## Manualne prevzatie obchodu (napr. z mobilnej aplikacie MT5)
 - V aplikacii: dlho podrz obchod -> Upravit -> zmaz Take Profit (prazdne / 0) -> uloz.
 - Alebo na PC: zapis ticket obchodu do manual_tickets.txt v priecinku bota (jeden na riadok, # = komentar).
