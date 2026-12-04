@@ -213,3 +213,11 @@ lgbm aj meta modely, rovnaké vyhodnotenie:
 | V1 + koniec mes. 5 + istota 0,5× | 31 168 / 29 390 | 30 310 / 26 236 (1 stratový rok) |
 Stromové modely si podobné informácie poskladajú z existujúcich indikátorov (sviečka, RSI, stochastic, vzdialenosti
 od EMA/SMA); patterny pridávajú hlavne šum.
+
+## Overenie na seede 3 (nezúčastnil sa žiadneho výberu), náklad 0,5 pip
+| variant | pipy | prepad | 2018 | 2019 | 2020 | 2021 | 2022 | 2023 | 2024 | 2025 | 2026 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| tvoj pôvodný .env | 13 032 | 3 753 | −835 | +24 | +416 | +549 | +1 727 | +4 995 | +1 268 | +2 477 | +2 326 |
+| V1 | 27 146 | 3 072 | +1 100 | +1 940 | +3 634 | +1 325 | +5 456 | +6 192 | +2 985 | +3 645 | +951 |
+| **V1 + koniec mes. 5 + istota 0,5×** | **33 703** | **2 221** | +2 601 | +1 686 | +5 146 | +1 528 | +6 023 | +8 243 | +2 425 | +3 586 | +1 633 |
+Pri istote sú pipy vážené lotom a normalizované na rovnakú priemernú veľkosť. Rok 2026 je do 2. 12.
