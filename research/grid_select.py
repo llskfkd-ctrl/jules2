@@ -11,6 +11,7 @@ Rule, for every year Y = 2020 .. 2026:
 Benchmarks (no selection): g00_default, and the equal-weight average of ALL configurations.
 
   python research/grid_select.py            # prints tables, writes research/results/grid_select.json
+  python research/grid_select.py --grids grid.json,grid2.json --out grid_select_round2.json   # round 2
 """
 import json, sys
 import numpy as np, pandas as pd
@@ -24,8 +25,14 @@ START, END = "2020-01-01", "2026-12-04 23:59"
 PERIODS = {"2020-2026": (START, END), "2020-2023": (START, "2023-12-31 23:59"), "2024-2026": ("2024-01-01", END)}
 
 
+def arg(name, default):
+    return sys.argv[sys.argv.index(name) + 1] if name in sys.argv else default
+
+
 def load():
-    G = json.loads((C.ROOT / "research" / "grid" / "grid.json").read_text(encoding="utf-8"))["configs"]
+    G = {}
+    for g in arg("--grids", "grid.json").split(","):
+        G.update(json.loads((C.ROOT / "research" / "grid" / g).read_text(encoding="utf-8"))["configs"])
     out = {}
     for name in G:
         f = C.RES / f"orig_{name}" / "trades.csv"
@@ -102,7 +109,7 @@ def main():
     print(f"\nbest single configuration in hindsight: {best}, Deflated Sharpe ratio with N={len(T)}: "
           f"{res['dsr_best_config']['dsr']:.3f}")
     print("\nchosen top1 per year:", ch1)
-    C.save_json(C.RES / "grid_select.json", res)
+    C.save_json(C.RES / arg("--out", "grid_select.json"), res)
 
 
 if __name__ == "__main__":

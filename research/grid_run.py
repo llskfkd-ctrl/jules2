@@ -1,14 +1,15 @@
 """Run every configuration of research/grid/grid.json through the ORIGINAL bot (run_original.py, unchanged engine,
 common cost model). Already finished configurations are skipped, so the script can be restarted.
 
-  python research/grid_run.py [parallel=2] [--reverse]
+  python research/grid_run.py [parallel=2] [--reverse] [--grid research/grid/grid2.json]
 """
 import json, os, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-G = json.loads((ROOT / "research" / "grid" / "grid.json").read_text(encoding="utf-8"))
+GRID = sys.argv[sys.argv.index("--grid") + 1] if "--grid" in sys.argv else "research/grid/grid.json"
+G = json.loads((ROOT / GRID).read_text(encoding="utf-8"))
 LOGS = ROOT / "research" / "logs"; LOGS.mkdir(parents=True, exist_ok=True)
 
 
@@ -27,7 +28,7 @@ def one(item):
 
 
 if __name__ == "__main__":
-    par = int(sys.argv[1]) if len(sys.argv) > 1 else 2
+    par = int(sys.argv[1]) if len(sys.argv) > 1 and sys.argv[1].isdigit() else 2
     items = list(G["configs"].items())
     if "--reverse" in sys.argv:                                  # second runner from the end of the list
         items = items[::-1]

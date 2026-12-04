@@ -5,6 +5,7 @@ from sklearn.exceptions import ConvergenceWarning
 from sklearn.linear_model import LogisticRegression
 from sklearn.ensemble import ExtraTreesClassifier, HistGradientBoostingClassifier, RandomForestClassifier
 from sklearn.naive_bayes import GaussianNB
+from sklearn.discriminant_analysis import LinearDiscriminantAnalysis
 from sklearn.neural_network import MLPClassifier
 from sklearn.preprocessing import StandardScaler
 from sklearn.pipeline import make_pipeline
@@ -90,4 +91,10 @@ def _build(name, n, off=0):
                                       n_jobs=1)
     if name == "nb":
         return make_pipeline(StandardScaler(), GaussianNB())
+    # dalsie modely (kolo 2, research/grid/PREREG2.md)
+    if name == "lda":
+        return make_pipeline(StandardScaler(), LinearDiscriminantAnalysis(solver="lsqr", shrinkage="auto"))
+    if name == "logit_l1":
+        return make_pipeline(StandardScaler(), LogisticRegression(l1_ratio=1.0, C=0.02, solver="liblinear",
+                                                                  max_iter=2000))
     raise ValueError(name)

@@ -1,0 +1,92 @@
+{
+ "base_env": ".env.example",
+ "configs": {
+  "h01_trade_vol0": [
+   "LABEL_MODE=trade",
+   "VOL_MIN_PCT=0.0"
+  ],
+  "h02_trade_pos3": [
+   "LABEL_MODE=trade",
+   "MAX_POSITIONS=3"
+  ],
+  "h03_trade_q010": [
+   "LABEL_MODE=trade",
+   "SIGNAL_Q=0.10"
+  ],
+  "h04_trade_exit24": [
+   "LABEL_MODE=trade",
+   "EXIT_BARS=24"
+  ],
+  "h05_trade_seeds3": [
+   "LABEL_MODE=trade",
+   "MODEL_SEEDS=3"
+  ],
+  "h06_trade_vol0_pos3": [
+   "LABEL_MODE=trade",
+   "VOL_MIN_PCT=0.0",
+   "MAX_POSITIONS=3"
+  ],
+  "h07_trade_q010_exit24": [
+   "LABEL_MODE=trade",
+   "SIGNAL_Q=0.10",
+   "EXIT_BARS=24"
+  ],
+  "h08_vol0_pos3": [
+   "VOL_MIN_PCT=0.0",
+   "MAX_POSITIONS=3"
+  ],
+  "h09_q015": [
+   "SIGNAL_Q=0.15"
+  ],
+  "h10_q025": [
+   "SIGNAL_Q=0.25"
+  ],
+  "h11_sl175": [
+   "SL_ATR=1.75"
+  ],
+  "h12_sl25": [
+   "SL_ATR=2.5"
+  ],
+  "h13_tp25": [
+   "TP_ATR=2.5"
+  ],
+  "h14_tp4": [
+   "TP_ATR=4.0"
+  ],
+  "h15_horizon9": [
+   "HORIZON_BARS=9"
+  ],
+  "h16_horizon16": [
+   "HORIZON_BARS=16"
+  ],
+  "h17_train7y": [
+   "TRAIN_YEARS=7"
+  ],
+  "h18_features30": [
+   "N_FEATURES=30"
+  ],
+  "h19_vol025": [
+   "VOL_MIN_PCT=0.25"
+  ],
+  "h20_lda": [
+   "MODELS=lda",
+   "MIN_AGREE=1"
+  ],
+  "h21_logit_l1": [
+   "MODELS=logit_l1",
+   "MIN_AGREE=1"
+  ],
+  "h22_logit_forest_lda_2of3": [
+   "MODELS=logit,forest,lda",
+   "MIN_AGREE=2"
+  ],
+  "h23_logit_lda": [
+   "MODELS=logit,lda"
+  ],
+  "h24_trade_logit_forest_lda": [
+   "LABEL_MODE=trade",
+   "MODELS=logit,forest,lda",
+   "MIN_AGREE=2"
+  ]
+ }
+}
