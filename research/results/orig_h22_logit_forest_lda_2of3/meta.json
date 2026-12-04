@@ -1,0 +1,21 @@
+{
+ "env": ".env.example",
+ "overrides": [
+  "MODELS=logit,forest,lda",
+  "MIN_AGREE=2"
+ ],
+ "cost": [
+  "SPREAD_PIPS=0.6",
+  "SLIPPAGE_PIPS=0.8999999999999999",
+  "SWAP_LONG_PIPS=0.1",
+  "SWAP_SHORT_PIPS=-1.45"
+ ],
+ "fingerprint": "6592d575facb468b",
+ "model_seed": 0,
+ "model_seeds": 1,
+ "git": "6c737a5",
+ "data_hash": "b3b0365af25c3b06",
+ "seconds": 692,
+ "n_trades": 923,
+ "timeframe": "H1"
+}
