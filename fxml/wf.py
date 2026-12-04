@@ -52,6 +52,26 @@ def prepare(df, symbol, geom):
     return X, A, flat, no_entry, RL, RS
 
 
+def fit_year(X, RL, RS, elig, idx, Y, T, models=MZ.MODELS, n_jobs=2, symbol="", geom=""):
+    """Models of year Y: trained on bars from TRAIN_FROM to Y-01-01, the last T+2 bars before the cut purged."""
+    cut = idx.searchsorted(pd.Timestamp(f"{Y}-01-01"))
+    tr = np.zeros(len(idx), bool)
+    tr[idx.searchsorted(pd.Timestamp(TRAIN_FROM)):max(cut - T - 2, 0)] = True
+    Xv = X.values
+    fitted = {}
+    for side, R in (("L", RL), ("S", RS)):
+        rows = tr & elig & ~np.isnan(R)
+        y = (R[rows] > 0).astype(int)
+        for m in models:
+            t0 = time.time()
+            mdl = MZ.build(m, seed=Y, n_jobs=n_jobs)
+            mdl.fit(Xv[rows], y)
+            fitted[(m, side)] = mdl
+            print(f"{symbol} {geom} {Y} {side} {m}: n={rows.sum()} base={y.mean():.3f} {time.time() - t0:.0f}s",
+                  flush=True)
+    return fitted
+
+
 def run(symbol, geom, y0, y1, models=MZ.MODELS, n_jobs=2, tag=""):
     df = load(symbol)
     X, A, flat, no_entry, RL, RS = prepare(df, symbol, geom)
@@ -61,26 +81,16 @@ def run(symbol, geom, y0, y1, models=MZ.MODELS, n_jobs=2, tag=""):
     out = pd.DataFrame(index=idx); out["RL"] = RL; out["RS"] = RS; out["elig"] = elig
     for m in models:
         out[f"{m}_L"] = np.nan; out[f"{m}_S"] = np.nan
-    Xv = X.values
     for Y in range(y0, y1 + 1):
         cut = idx.searchsorted(pd.Timestamp(f"{Y}-01-01"))
         end = idx.searchsorted(pd.Timestamp(f"{Y + 1}-01-01"))
-        tr = np.zeros(len(idx), bool)
-        tr[idx.searchsorted(pd.Timestamp(TRAIN_FROM)):max(cut - T - 2, 0)] = True
         te = np.zeros(len(idx), bool); te[cut:end] = True
         te &= elig
         if not te.any():
             continue
-        for side, R in (("L", RL), ("S", RS)):
-            rows = tr & elig & ~np.isnan(R)
-            y = (R[rows] > 0).astype(int)
-            for m in models:
-                t0 = time.time()
-                mdl = MZ.build(m, seed=Y, n_jobs=n_jobs)
-                mdl.fit(Xv[rows], y)
-                out.loc[te, f"{m}_{side}"] = mdl.predict_proba(Xv[te])[:, 1]
-                print(f"{symbol} {geom} {Y} {side} {m}: n={rows.sum()} base={y.mean():.3f} {time.time() - t0:.0f}s",
-                      flush=True)
+        fitted = fit_year(X, RL, RS, elig, idx, Y, T, models, n_jobs, symbol, geom)
+        for (m, side), mdl in fitted.items():
+            out.loc[te, f"{m}_{side}"] = mdl.predict_proba(X.values[te])[:, 1]
     f = OUT / f"oos_{geom}_{symbol}{tag}.pkl.gz"
     out[(out.index >= f"{y0}-01-01") & (out.index < f"{y1 + 1}-01-01")].to_pickle(f)
     return f

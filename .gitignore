@@ -10,3 +10,5 @@ research/results/registry.jsonl
 research/logs/
 research/results/orig_g*/signals.csv
 research/results/orig_h[0-9][0-9]_*/signals.csv
+fxml/out/*.pkl.gz
+fxml/live/
