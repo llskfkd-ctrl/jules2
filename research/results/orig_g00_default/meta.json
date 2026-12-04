@@ -1,0 +1,18 @@
+{
+ "env": ".env.example",
+ "overrides": [],
+ "cost": [
+  "SPREAD_PIPS=0.6",
+  "SLIPPAGE_PIPS=0.8999999999999999",
+  "SWAP_LONG_PIPS=0.1",
+  "SWAP_SHORT_PIPS=-1.45"
+ ],
+ "fingerprint": "feaa2ec3ead9b981",
+ "model_seed": 0,
+ "model_seeds": 1,
+ "git": "b5e0db0",
+ "data_hash": "b3b0365af25c3b06",
+ "seconds": 683,
+ "n_trades": 463,
+ "timeframe": "H1"
+}
