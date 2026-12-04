@@ -95,9 +95,12 @@ class MT5Connector:
         return getattr(mt5, f"TIMEFRAME_{name}")
 
     def history(self, years: float, bars_per_request: int = 20000, timeframe: str | None = None,
-                max_bars: int = 0) -> pd.DataFrame:
-        """Historia po blokoch od dneska do minulosti. Vrati iba UZAVRETE sviecky."""
-        sym = self.cfg.SYMBOL
+                max_bars: int = 0, symbol: str | None = None) -> pd.DataFrame:
+        """Historia po blokoch od dneska do minulosti. Vrati iba UZAVRETE sviecky.
+        symbol: iny symbol nez SYMBOL (novy bot: dalsie pary pre trenovanie)."""
+        sym = symbol or self.cfg.SYMBOL
+        if symbol:
+            mt5.symbol_select(symbol, True)
         name = timeframe or self.cfg.TIMEFRAME
         tf, sec = self._tf_const(name), TF_SECONDS[name]
         end = datetime.now(timezone.utc) + timedelta(days=1)       # rezerva: cas servera byva pred UTC

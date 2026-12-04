@@ -61,15 +61,20 @@ class Brain:
     def _year_file(self, Y):
         return CACHE / f"models_{self.symbol}_{self.st.geom}_{Y}.pkl"
 
-    def models_for(self, Y, X, RL, RS, elig, idx):
+    def models_for(self, Y, X, RL, RS, elig, idx, pool_data=None):
         f = self._year_file(Y)
         if f.exists():
             return pickle.loads(f.read_bytes())
-        fitted = wf.fit_year(X, RL, RS, elig, idx, Y, self.T, tuple(self.st.models), 2, self.symbol, self.st.geom)
+        extra = []
+        for p, dp in (pool_data or {}).items():                  # pooled training rows (frozen.json "pool")
+            Xp, Ap, _, nep, RLp, RSp = wf.prepare(dp, p, self.st.geom)
+            extra.append((Xp, RLp, RSp, (~nep) & (Ap > 0), dp.index))
+        fitted = wf.fit_year(X, RL, RS, elig, idx, Y, self.T, tuple(self.st.models), 2, self.symbol, self.st.geom,
+                             extra)
         f.write_bytes(pickle.dumps(fitted))
         return fitted
 
-    def predictions(self, df):
+    def predictions(self, df, pool_data=None):
         """Out-of-sample predictions of every model for the years Y-4 .. Y (Y = year of the last bar)."""
         X, A, flat, no_entry, RL, RS = wf.prepare(df, self.symbol, self.st.geom)
         idx = df.index; elig = (~no_entry) & (A > 0)
@@ -81,13 +86,13 @@ class Brain:
             te = (idx.year == y) & elig
             if not te.any():
                 continue
-            fitted = self.models_for(y, X, RL, RS, elig, idx)
+            fitted = self.models_for(y, X, RL, RS, elig, idx, pool_data)
             for (m, side), mdl in fitted.items():
                 P.loc[te, f"{m}_{side}"] = mdl.predict_proba(X.values[te])[:, 1]
         return P[P.index.year >= Y - 4], A
 
-    def decide(self, df):
-        P, A = self.predictions(df)
+    def decide(self, df, pool_data=None):
+        P, A = self.predictions(df, pool_data)
         le, se = EV.scores(P, tuple(self.st.models), self.st.ens, self.st.q)
         d = 1 if le[-1] else (-1 if se[-1] else 0)
         return d, float(A[-1]), P.index[-1]
@@ -97,12 +102,15 @@ def cmd_backtest():
     st = settings()
     sym = "EURJPY"
     df = wf.load(sym)
-    f = wf.OUT / f"oos_{st.geom}_{sym}.pkl.gz"
-    P = pd.read_pickle(f)
+    tag = "_pool" if getattr(st, "pool", None) else ""
+    P = pd.read_pickle(wf.OUT / f"oos_{st.geom}_{sym}{tag}.pkl.gz")
+    t = wf.OUT / f"oos_{st.geom}_{sym}_test.pkl.gz"           # 2024+ (exists after the final test)
+    if t.exists():
+        P = pd.concat([P, pd.read_pickle(t)]).sort_index()
     le, se = EV.scores(P, tuple(st.models), st.ens, st.q)
     tr = EV.backtest(df, P, st.geom, le, se)
     import metrics as M
-    for lab, (a, b) in EV.SPLITS.items():
+    for lab, (a, b) in list(EV.SPLITS.items()) + [("test", ("2024-01-01", "2026-12-31"))]:
         s = M.summarize(tr, a, b)
         print(lab, {k: round(s[k], 2) for k in ("trades", "net_pips", "pf", "sharpe", "max_dd", "t_stat")})
     tr.to_csv(CACHE / "backtest_trades.csv", index=False)
@@ -115,13 +123,29 @@ class Live:
         g = wf.GEOM[st.geom]; self.sl, self.tp, self.T = g["sl"], g["tp"], g["T"]
         self.last_bar = None
 
-    def history(self):
-        df = self.conn.history(years=20)
-        old = ROOT / "data" / "EURJPY_H1_pre2016.csv"           # long training history like the research run
-        if self.cfg.SYMBOL == "EURJPY" and df.index[0] > pd.Timestamp("2009-01-01") and old.exists():
-            pre = pd.read_csv(old, parse_dates=["time"]).set_index("time")
-            df = pd.concat([pre[pre.index < df.index[0]], df])
+    def history(self, symbol=None):
+        """Broker H1 history; before the broker's first bar the public H1 used in the research is prepended
+        (data/EURJPY_H1_pre2016.csv, rawdata/snowguru/<PAIR>_H1.csv) so training matches the backtest."""
+        sym = symbol or self.cfg.SYMBOL
+        df = self.conn.history(years=20, symbol=symbol)
+        if df.index[0] > pd.Timestamp("2009-01-01"):
+            old = ROOT / "data" / "EURJPY_H1_pre2016.csv"
+            pre = None
+            if sym == "EURJPY" and old.exists():
+                pre = pd.read_csv(old, parse_dates=["time"]).set_index("time")
+            elif (ROOT / "rawdata" / "snowguru" / f"{sym}_H1.csv").exists():
+                import common as C
+                pre = C.public_h1(sym)
+            if pre is not None:
+                df = pd.concat([pre[pre.index < df.index[0]], df])
         return df
+
+    def pool_data(self):
+        """Other pairs for pooled training - only needed when a new year's models must be trained."""
+        Y = self.conn.forming_bar_time().year
+        if all(self.brain._year_file(y).exists() for y in range(Y - 4, Y + 1)):
+            return None
+        return {p: self.history(p) for p in getattr(self.st, "pool", [])}
 
     def step(self, orders):
         forming = self.conn.forming_bar_time()
@@ -137,7 +161,7 @@ class Live:
                     self.conn.close(p, "time-exit" if not flat[0] else "weekend")
                 else:
                     log.info("would close %s (held %d bars)", p.ticket, held)
-        d, a, t = self.brain.decide(df)
+        d, a, t = self.brain.decide(df, self.pool_data())
         log.info("bar %s decision %s ATR %.3f", t, {1: "LONG", -1: "SHORT", 0: "none"}[d], a)
         self.last_bar = forming
         if d == 0 or flat[0] or no_entry[0] or self.conn.my_positions():
