@@ -345,9 +345,10 @@ def swap_nights(t0, t1):
     return n
 
 
-def simulate(cfg, df, A, sig, pip, fallback=None, levels=None):
+def simulate(cfg, df, A, sig, pip, fallback=None, levels=None, low_conf=None):
     """Vstup na open dalsej sviecky, max MAX_POSITIONS naraz. Ak sviecka zasiahne SL aj TP, rata sa SL.
-    levels: zoznam signalov z level_signals (bez filtra na sig sa pouzije iba pre 2. a dalsi obchod)."""
+    levels: zoznam signalov z level_signals (bez filtra na sig sa pouzije iba pre 2. a dalsi obchod).
+    low_conf: True = obchod s nizkou istotou modelov -> stlpec lot_mult = CONF_LOW_LOT (pipy sa nemenia)."""
     if cfg.MAX_POSITIONS > 1 and levels is None:
         raise ValueError("Pre MAX_POSITIONS > 1 su potrebne signaly pre jednotlive urovne.")
     o, h, l = df.open.values, df.high.values, df.low.values
@@ -363,6 +364,7 @@ def simulate(cfg, df, A, sig, pip, fallback=None, levels=None):
     pos = df.index.get_indexer(sig.index)
     lv = [x.reindex(sig.index).fillna(0).values for x in (levels or [])]
     fb = fallback.reindex(sig.index).fillna(0).values if fallback is not None else np.zeros(len(sig))
+    lowc = low_conf.reindex(sig.index).fillna(False).values if low_conf is not None else np.zeros(len(sig), bool)
     trades, book, last_day = [], [], None          # book: otvorene obchody
     for t in np.where((sig.values != 0) | (fb != 0))[0]:
         i, s, f = pos[t], sig.values[t], fb[t]
@@ -427,7 +429,7 @@ def simulate(cfg, df, A, sig, pip, fallback=None, levels=None):
                 if p["j"] > c or (p["j"] == c and p["reason"] not in ("cas", "roll")):
                     p.update(x=o[c], j=c, reason="otoc")
         rec = {"dir": int(s), "e": e, "j": j, "entry": entry, "x": x, "reason": reason, "forced": forced,
-               "no": same + 1}
+               "no": same + 1, "lot_mult": cfg.CONF_LOW_LOT if (lowc[t] and not forced) else 1.0}
         book.append(rec)
         trades.append(rec)
         last_day = df.index[e].date()
@@ -446,9 +448,9 @@ def simulate(cfg, df, A, sig, pip, fallback=None, levels=None):
             spread = cfg.SPREAD_PIPS
         swap = swap_nights(df.index[e], df.index[j]) * (cfg.SWAP_LONG_PIPS if s > 0 else cfg.SWAP_SHORT_PIPS)
         rows.append((df.index[e], df.index[j], s, p["entry"], p["x"], p["reason"], gross,
-                     gross - spread - cfg.SLIPPAGE_PIPS + swap, p["forced"], p["no"]))
+                     gross - spread - cfg.SLIPPAGE_PIPS + swap, p["forced"], p["no"], p["lot_mult"]))
     return pd.DataFrame(rows, columns=["entry_time", "exit_time", "dir", "entry", "exit", "reason",
-                                       "gross_pips", "net_pips", "forced", "position_no"])
+                                       "gross_pips", "net_pips", "forced", "position_no", "lot_mult"])
 
 
 def run_backtest(cfg, df, pip, progress=False, tf_data=None):
@@ -473,7 +475,8 @@ def run_backtest(cfg, df, pip, progress=False, tf_data=None):
     first = period_start(P.index[warm], 1) + pd.DateOffset(months=1)
     sig = sig[sig.index >= first]
     fb = daily_direction(cfg, P).reindex(sig.index) if cfg.DAILY_TRADE else None
-    return dict(trades=simulate(cfg, df, A, sig, pip, fb, levels), signals=sig, P=P, folds=folds)
+    low = bias.confidence_low(cfg, P, levels[0]) if cfg.CONF_LOW_LOT != 1 else None
+    return dict(trades=simulate(cfg, df, A, sig, pip, fb, levels, low), signals=sig, P=P, folds=folds)
 
 
 class DataNotReady(RuntimeError):
@@ -486,7 +489,7 @@ def latest_signal(cfg, df, cache, tf_data=None, pip=None):
     valid = base_valid(X)
     if not valid.iloc[-1]:
         raise RuntimeError("Indikatory poslednej sviecky nie su kompletne (malo dat / chybne data).")
-    need = 2 * cfg.signal_window + 100
+    need = (3 if cfg.CONF_LOW_LOT != 1 else 2) * cfg.signal_window + 100
     first_row = df.index[valid][-min(need, int(valid.sum()))]
     s, last = period_start(first_row, cfg.RETRAIN_MONTHS), period_start(df.index[-1], cfg.RETRAIN_MONTHS)
     starts = []
@@ -510,6 +513,7 @@ def latest_signal(cfg, df, cache, tf_data=None, pip=None):
     rank = volatility_rank(cfg, A)
     filtered = [apply_vol_filter(cfg, x, rank) for x in all_levels]
     final = filtered[0]
+    low = bool(bias.confidence_low(cfg, P, final).iloc[-1]) if cfg.CONF_LOW_LOT != 1 else False
     t = df.index[-1]
     probs = {n: (None if pd.isna(P[n].iloc[-1]) else float(P[n].iloc[-1])) for n in cfg.MODELS}
     for n in ("meta_l", "meta_s", "daily_bias"):
@@ -517,4 +521,5 @@ def latest_signal(cfg, df, cache, tf_data=None, pip=None):
             probs[n] = None if pd.isna(P[n].iloc[-1]) else float(P[n].iloc[-1])
     fallback = int(daily_direction(cfg, P).iloc[-1]) if cfg.DAILY_TRADE else 0
     return dict(time=t, levels=[int(x.iloc[-1]) for x in filtered], fallback=fallback, mtf_p=mtf_p, mtf_horizons=horizons, signal=int(final.iloc[-1]), raw=int(raw.iloc[-1]), vol_rank=float(rank.iloc[-1]),
-                atr=float(A.iloc[-1]), close=float(df.close.iloc[-1]), probs=probs)
+                atr=float(A.iloc[-1]), close=float(df.close.iloc[-1]), probs=probs,
+                lot_mult=cfg.CONF_LOW_LOT if low else 1.0)

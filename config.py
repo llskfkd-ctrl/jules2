@@ -194,6 +194,11 @@ class Config:
         # ak je zadane, ma prednost pred LOT
         ls = _s("LOT_SCHEDULE", "").strip()
         self.LOT_SCHEDULE = [float(x) for x in ls.split(",") if x.strip()] if ls else []
+        # velkost podla istoty modelov: obchod, ktoreho sucet istoty (percentily modelov v smere obchodu) je v
+        # dolnom CONF_LOW_Q podiele nedavnych signalov, ma lot x CONF_LOW_LOT. 1 = vypnute (napr. 0.5)
+        # Pozor: lot sa zaokruhli nadol na krok brokera; 0.01 x 0.5 = 0 -> obchod sa neotvori (zvys LOT_SCHEDULE)
+        self.CONF_LOW_LOT = _f("CONF_LOW_LOT", 1.0)
+        self.CONF_LOW_Q = _f("CONF_LOW_Q", 1 / 3)
         self.RISK_PER_TRADE = _f("RISK_PER_TRADE", 0.005)
         self.MAX_DAILY_LOSS = _f("MAX_DAILY_LOSS", 0.02)
         self.MAGIC_NUMBER = _i("MAGIC_NUMBER", 28112026)
@@ -266,6 +271,8 @@ class Config:
             raise ValueError("DAILY_BIAS: povolene su d1, w, m, q, y")
         if not (0 < self.META_LONG_Q <= 1 and 0 < self.META_SHORT_Q <= 1):
             raise ValueError("META_LONG_Q / META_SHORT_Q musia byt v (0, 1]")
+        if not (0 <= self.CONF_LOW_LOT <= 1 and 0 < self.CONF_LOW_Q < 1):
+            raise ValueError("CONF_LOW_LOT musi byt 0..1 a CONF_LOW_Q v (0, 1)")
         if not 0 <= self.SKIP_MONTH_END_DAYS <= 15:
             raise ValueError("SKIP_MONTH_END_DAYS: 0 az 15")
         if any(x not in ("dow_onehot", "day") for x in self.FEATURES_EXTRA):
@@ -373,6 +380,8 @@ class Config:
         if self.META_FILTER:
             d.update(META_FILTER=True, META_LONG_Q=self.META_LONG_Q, META_SHORT_Q=self.META_SHORT_Q,
                      META_TRAIN_YEARS=self.META_TRAIN_YEARS)
+        if self.CONF_LOW_LOT != 1:
+            d.update(CONF_LOW_LOT=self.CONF_LOW_LOT, CONF_LOW_Q=self.CONF_LOW_Q)
         if self.DAILY_BIAS:
             d.update(DAILY_BIAS=self.DAILY_BIAS, DAILY_BIAS_TRAIN_YEARS=self.DAILY_BIAS_TRAIN_YEARS)
         return hashlib.sha256(json.dumps(d).encode()).hexdigest()[:16]

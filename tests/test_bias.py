@@ -63,3 +63,19 @@ def test_meta_train_predict():
     m = (df.index >= start) & engine.base_valid(X).values
     P = engine.predict_fold(c, fold, X[m], extra)
     assert P[["meta_l", "meta_s", "daily_bias"]].notna().any().all()
+
+
+def test_confidence_low_fraction_and_causal():
+    c = copy.copy(base_cfg); c.MODELS = ["lgbm"]; c.CONF_LOW_Q = 1 / 3
+    idx = pd.date_range("2024-01-01", periods=30000, freq="15min")
+    rng = np.random.default_rng(1)
+    P = pd.DataFrame({"lgbm": rng.normal(0.5, 0.05, len(idx)), "daily_bias": rng.normal(0.5, 0.05, len(idx))}, index=idx)
+    sig = pd.Series(rng.choice([-1, 0, 0, 0, 1], len(idx)), index=idx)
+    low = bias.confidence_low(c, P, sig)
+    w = c.signal_window
+    frac = low[sig != 0].iloc[3 * w:].mean()
+    assert 0.25 < frac < 0.42
+    assert not low[sig == 0].any()
+    cut = 20000
+    low2 = bias.confidence_low(c, P.iloc[:cut], sig.iloc[:cut])
+    assert (low2 == low.iloc[:cut]).all()               # buduce sviecky nemenia minule rozhodnutia

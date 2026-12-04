@@ -195,7 +195,7 @@ def evaluate(cfg, df, res, source, pip=0.01):
     print("VYSLEDOK:", "PRESLA" if passed else "NEPRESLA - live na realnom ucte bude zablokovany")
 
     if cfg.LOT_SCHEDULE or cfg.LOT:
-        lots = T.position_no.map(cfg.lot_for).astype(float)
+        lots = T.position_no.map(cfg.lot_for).astype(float) * (T.lot_mult if "lot_mult" in T else 1.0)
         T = T.assign(lot=lots)
         if cfg.SYMBOL[:3] == "EUR":                       # odhad pre EUR ucet: 1 pip = lot * 100000 * pip / kurz
             T = T.assign(eur=T.net_pips * lots * 100000 * pip / T["exit"])

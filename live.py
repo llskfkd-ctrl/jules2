@@ -213,10 +213,11 @@ class Trader:
             return
         side_now = "buy" if direction > 0 else "sell"
         k = 1 + sum(1 for p in mine if self.conn.position_side(p) == side_now)   # poradie obchodu v smere
+        mult = 1.0 if forced else s.get("lot_mult", 1.0)          # nizka istota modelov -> mensi lot
         if c.lot_for(k):
-            volume = self.conn.normalize_volume(c.lot_for(k))
+            volume = self.conn.normalize_volume(c.lot_for(k) * mult)
         elif sl:
-            volume = self.conn.volume_for_risk(sl, c.RISK_PER_TRADE * acc.equity)
+            volume = self.conn.volume_for_risk(sl, c.RISK_PER_TRADE * mult * acc.equity)
         else:
             volume = 0.0
         if volume <= 0:
@@ -225,7 +226,8 @@ class Trader:
             return
         # jeden pokus na sviecku: pri nejasnom vysledku prikazu radsej vynechat nez otvorit dvakrat
         self.done_bar = forming
-        log.info("%d. obchod v smere %s, lot %.2f", k, side.upper(), volume)
+        log.info("%d. obchod v smere %s, lot %.2f%s", k, side.upper(), volume,
+                 " (nizka istota modelov)" if mult != 1 else "")
         self.conn.open(side, volume, sl, tp, "fxbot-daily" if forced else "fxbot")
 
     def step(self):

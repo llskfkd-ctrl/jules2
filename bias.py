@@ -216,3 +216,30 @@ def apply(cfg, P, levels):
         bad = ((x.values == 1) & ~lo) | ((x.values == -1) & ~so)
         out.append(x.where(~bad, 0).astype(int))
     return out
+
+
+# ---------------- velkost podla istoty ----------------
+def confidence_low(cfg, P, sig0):
+    """True pre sviecky, kde je sucet istoty modelov v smere signalu sig0 v dolnom CONF_LOW_Q podiele signalov
+    za poslednych signal_window sviecok. Istota modelu = percentil jeho odchylky od nedavneho medianu
+    (okno signal_window), pre short obratene. Zlozky: MODELS, priemer MTF regresii, meta modely, denny model.
+    Potrebuje ~3 x signal_window predikcii historie."""
+    w = cfg.signal_window
+    def pr(x):
+        return _rel(cfg, x).rolling(w, min_periods=w // 4).rank(pct=True).shift(1)
+    up = []
+    for n in cfg.MODELS:
+        up.append(pr(P[n]))
+    mt = [c for c in P.columns if c.startswith("mtf|")]
+    if mt:
+        up.append(pr(P[mt].mean(axis=1)))
+    if "daily_bias" in P:
+        up.append(pr(P["daily_bias"]))
+    U = pd.concat(up, axis=1)
+    lS, sS = U.sum(axis=1, min_count=1), (1 - U).sum(axis=1, min_count=1)
+    if "meta_l" in P:
+        lS = lS + pr(P["meta_l"]); sS = sS + pr(P["meta_s"])
+    sg = sig0.reindex(P.index).fillna(0).values
+    score = pd.Series(np.where(sg > 0, lS, np.where(sg < 0, sS, np.nan)), index=P.index)
+    thr = score.rolling(w, min_periods=50).quantile(cfg.CONF_LOW_Q).shift(1)
+    return (score < thr).fillna(False)
