@@ -31,7 +31,8 @@ def ranks(v, years, pool_years=2):
         cur = years == y
         if len(pool) < 500:
             continue
-        out[cur] = np.searchsorted(pool, v[cur], side="right") / len(pool)
+        r = np.searchsorted(pool, v[cur], side="right") / len(pool)
+        out[cur] = np.where(np.isnan(v[cur]), np.nan, r)            # missing stays missing
     return out
 
 
@@ -41,17 +42,18 @@ def scores(P, models, ens, q):
     for side in ("L", "S"):
         R = np.column_stack([ranks(P[f"{m}_{side}"].values, yrs) for m in models])
         if ens.startswith("soft") or ens == "single":
-            S[side] = ranks(R.mean(axis=1), yrs)
+            S[side] = ranks(np.nanmean(R, axis=1) if R.shape[1] > 1 else R[:, 0], yrs)
         else:
-            S[side] = (R >= 0.8).sum(axis=1).astype(float)
+            S[side] = np.where(np.isnan(R).all(axis=1), np.nan, (R >= 0.8).sum(axis=1)).astype(float)
     if ens.startswith("hard"):
         k = int(ens[4])
-        le = (S["L"] >= k) & (S["S"] < k)
-        se = (S["S"] >= k) & (S["L"] < k)
+        le = (S["L"] >= k) & ~(S["S"] >= k)
+        se = (S["S"] >= k) & ~(S["L"] >= k)
     else:
         thr = 1 - q
-        le = (S["L"] >= thr) & (S["L"] > S["S"])
-        se = (S["S"] >= thr) & (S["S"] > S["L"])
+        sl_, ss_ = np.nan_to_num(S["L"], nan=-1), np.nan_to_num(S["S"], nan=-1)
+        le = (sl_ >= thr) & (sl_ > ss_)
+        se = (ss_ >= thr) & (ss_ > sl_)
     el = P["elig"].values.astype(bool)
     return le & el, se & el
 

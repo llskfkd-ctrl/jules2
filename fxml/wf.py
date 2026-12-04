@@ -16,7 +16,9 @@ from fxml.labels import outcomes                      # noqa: E402
 from fxml import models as MZ                         # noqa: E402
 
 OUT = Path(__file__).resolve().parent / "out"; OUT.mkdir(exist_ok=True)
-GEOM = {"G1": dict(sl=1.5, tp=2.0, T=24), "G2": dict(sl=2.0, tp=3.0, T=48), "G3": dict(sl=1.0, tp=1.5, T=12)}
+GEOM = {"G1": dict(sl=1.5, tp=2.0, T=24), "G2": dict(sl=2.0, tp=3.0, T=48), "G3": dict(sl=1.0, tp=1.5, T=12),
+        # iteration 2 (DEV_PLAN.md): longer horizons
+        "G4": dict(sl=2.5, tp=4.0, T=96), "G5": dict(sl=2.0, tp=4.0, T=72)}
 TRAIN_FROM = "2008-01-01"
 ROLL_HOURS = (22, 23, 0, 1)
 
@@ -52,29 +54,44 @@ def prepare(df, symbol, geom):
     return X, A, flat, no_entry, RL, RS
 
 
-def fit_year(X, RL, RS, elig, idx, Y, T, models=MZ.MODELS, n_jobs=2, symbol="", geom=""):
-    """Models of year Y: trained on bars from TRAIN_FROM to Y-01-01, the last T+2 bars before the cut purged."""
+def _train_rows(idx, elig, R, Y, T):
     cut = idx.searchsorted(pd.Timestamp(f"{Y}-01-01"))
     tr = np.zeros(len(idx), bool)
     tr[idx.searchsorted(pd.Timestamp(TRAIN_FROM)):max(cut - T - 2, 0)] = True
-    Xv = X.values
+    return tr & elig & ~np.isnan(R)
+
+
+def fit_year(X, RL, RS, elig, idx, Y, T, models=MZ.MODELS, n_jobs=2, symbol="", geom="", extra=()):
+    """Models of year Y: trained on bars from TRAIN_FROM to Y-01-01, the last T+2 bars before the cut purged.
+    extra = [(X, RL, RS, elig, idx), ...] of other pairs whose rows are added to the training set (pooling)."""
     fitted = {}
-    for side, R in (("L", RL), ("S", RS)):
-        rows = tr & elig & ~np.isnan(R)
-        y = (R[rows] > 0).astype(int)
+    for side, k in (("L", 1), ("S", 2)):
+        parts = [(X, RL, RS, elig, idx)] + list(extra)
+        Xs, ys = [], []
+        for (Xp, RLp, RSp, ep, ip) in parts:
+            R = (Xp, RLp, RSp)[k]
+            rows = _train_rows(ip, ep, R, Y, T)
+            Xs.append(Xp.values[rows]); ys.append((R[rows] > 0).astype(int))
+        Xt, y = np.vstack(Xs), np.concatenate(ys)
+        rows = np.ones(len(y), bool)
         for m in models:
             t0 = time.time()
             mdl = MZ.build(m, seed=Y, n_jobs=n_jobs)
-            mdl.fit(Xv[rows], y)
+            mdl.fit(Xt, y)
             fitted[(m, side)] = mdl
             print(f"{symbol} {geom} {Y} {side} {m}: n={rows.sum()} base={y.mean():.3f} {time.time() - t0:.0f}s",
                   flush=True)
     return fitted
 
 
-def run(symbol, geom, y0, y1, models=MZ.MODELS, n_jobs=2, tag=""):
+def run(symbol, geom, y0, y1, models=MZ.MODELS, n_jobs=2, tag="", pool=()):
     df = load(symbol)
     X, A, flat, no_entry, RL, RS = prepare(df, symbol, geom)
+    extra = []
+    for p in pool:                                   # other pairs only ADD training rows (never predicted)
+        dp = load(p)
+        Xp, Ap, _, nep, RLp, RSp = prepare(dp, p, geom)
+        extra.append((Xp, RLp, RSp, (~nep) & (Ap > 0), dp.index))
     T = GEOM[geom]["T"]
     idx = df.index
     elig = (~no_entry) & (A > 0)
@@ -88,7 +105,7 @@ def run(symbol, geom, y0, y1, models=MZ.MODELS, n_jobs=2, tag=""):
         te &= elig
         if not te.any():
             continue
-        fitted = fit_year(X, RL, RS, elig, idx, Y, T, models, n_jobs, symbol, geom)
+        fitted = fit_year(X, RL, RS, elig, idx, Y, T, models, n_jobs, symbol, geom, extra)
         for (m, side), mdl in fitted.items():
             out.loc[te, f"{m}_{side}"] = mdl.predict_proba(X.values[te])[:, 1]
     f = OUT / f"oos_{geom}_{symbol}{tag}.pkl.gz"
@@ -100,4 +117,5 @@ if __name__ == "__main__":
     geom, y0, y1 = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
     sym = sys.argv[4] if len(sys.argv) > 4 else "EURJPY"
     tag = sys.argv[5] if len(sys.argv) > 5 else ""
-    print(run(sym, geom, y0, y1, tag=tag))
+    pool = tuple(p for p in (sys.argv[6].split(",") if len(sys.argv) > 6 else []) if p)
+    print(run(sym, geom, y0, y1, tag=tag, pool=pool))

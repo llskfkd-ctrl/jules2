@@ -30,3 +30,24 @@ information only. Deflated Sharpe with N = 12.
   out-of-sample 2012-2023 / 2013-2022.
 * Success: EURJPY 2024-2026 PF >= 1.15 and per-trade t >= 1.65, and net positive on at least 2 of the 3 other
   pairs. Otherwise the bot is reported as not proven and not recommended for real money.
+
+## Iteration 1 result (development data only, `fxml/logs/dev_iter1.log`, `fxml/out/dev_results.json`)
+A coding error (missing predictions ranked as the highest score) was found in the first evaluation and fixed
+(`evaluate.ranks`); no model was retrained. Fixed results, fit 2012-2021 / val 2022-2023 Sharpe:
+G2 hard 0.68 / −0.05, G2 soft q.05 0.64 / −0.36, G2 soft q.10 0.50 / −0.36, G1 soft q.05 0.17 / −0.06,
+**G1 soft q.10 0.10 / 0.31** (= the variant the rule above selects), ... G3 all negative.
+The selected variant has no meaningful edge on fit (PF 1.01, t 0.32). Testing it would spend the 2024-2026
+period for nothing, so the final test is **not** run for it (decision taken before any 2024+ prediction exists).
+
+## Iteration 2 (written before running it)
+Observation from iteration 1: longer horizons were better on fit (costs weigh less), all variants weak on val.
+Two pre-declared changes, nothing else:
+* geometries G4 (stop 2.5 / target 4.0 ATR / 96 h) and G5 (2.0 / 4.0 / 72 h) next to G2;
+* pooled training: rows of USDJPY and GBPJPY (public H1, features are scale-free) are ADDED to the EURJPY
+  training set (models still predict EURJPY only). AUDJPY stays out, as an untouched check.
+Menu: {G2, G4, G5} x {EURJPY only, pooled} x {soft q 0.05, soft q 0.10, hard 3 of 5}; together with iteration 1
+N = 27 variants tried (used for the Deflated Sharpe).
+Selection: highest fit Sharpe over all 27 with >= 150 fit trades, val Sharpe > 0 **and fit t >= 2**. If no
+variant passes, development has failed and no test is run. Otherwise the final test of the section above is
+run once for the chosen variant (AUDJPY: method retrained on AUDJPY alone, and if pooled, pooled with
+USDJPY / GBPJPY rows as in development).

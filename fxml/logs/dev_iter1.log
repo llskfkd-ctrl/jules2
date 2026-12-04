@@ -1,0 +1,50 @@
+/home/user/jules2/novy_bot/fxml/evaluate.py:45: RuntimeWarning: Mean of empty slice
+  S[side] = ranks(np.nanmean(R, axis=1) if R.shape[1] > 1 else R[:, 0], yrs)
+/home/user/jules2/novy_bot/fxml/evaluate.py:45: RuntimeWarning: Mean of empty slice
+  S[side] = ranks(np.nanmean(R, axis=1) if R.shape[1] > 1 else R[:, 0], yrs)
+/home/user/jules2/novy_bot/fxml/evaluate.py:45: RuntimeWarning: Mean of empty slice
+  S[side] = ranks(np.nanmean(R, axis=1) if R.shape[1] > 1 else R[:, 0], yrs)
+/home/user/jules2/novy_bot/fxml/evaluate.py:45: RuntimeWarning: Mean of empty slice
+  S[side] = ranks(np.nanmean(R, axis=1) if R.shape[1] > 1 else R[:, 0], yrs)
+/home/user/jules2/novy_bot/fxml/evaluate.py:45: RuntimeWarning: Mean of empty slice
+  S[side] = ranks(np.nanmean(R, axis=1) if R.shape[1] > 1 else R[:, 0], yrs)
+/home/user/jules2/novy_bot/fxml/evaluate.py:45: RuntimeWarning: Mean of empty slice
+  S[side] = ranks(np.nanmean(R, axis=1) if R.shape[1] > 1 else R[:, 0], yrs)
+/home/user/jules2/novy_bot/fxml/evaluate.py:45: RuntimeWarning: Mean of empty slice
+  S[side] = ranks(np.nanmean(R, axis=1) if R.shape[1] > 1 else R[:, 0], yrs)
+/home/user/jules2/novy_bot/fxml/evaluate.py:45: RuntimeWarning: Mean of empty slice
+  S[side] = ranks(np.nanmean(R, axis=1) if R.shape[1] > 1 else R[:, 0], yrs)
+/home/user/jules2/novy_bot/fxml/evaluate.py:45: RuntimeWarning: Mean of empty slice
+  S[side] = ranks(np.nanmean(R, axis=1) if R.shape[1] > 1 else R[:, 0], yrs)
+== pre-registered menu (selection by fit Sharpe)
+                    fit_trades  fit_net_pips  fit_pf  fit_sharpe  fit_max_dd  fit_t_stat  val_trades  val_net_pips  val_pf  val_sharpe  val_max_dd  val_t_stat
+G2 hard3of5 q=None      2255.0       5295.61    1.11        0.68     1094.54        2.16       503.0        -98.22    0.99       -0.05     1367.32       -0.06
+G2 soft5 q=0.05         1030.0       3468.60    1.16        0.64     1176.70        2.11       270.0       -559.87    0.93       -0.36     1747.21       -0.50
+G2 soft5 q=0.1          1744.0       3392.39    1.09        0.50     1857.30        1.57       422.0       -695.79    0.95       -0.36     1618.04       -0.50
+G1 soft5 q=0.05         1612.0        827.81    1.03        0.17     1626.45        0.54       377.0        -81.71    0.99       -0.06      799.75       -0.08
+G1 soft5 q=0.1          2634.0        616.78    1.01        0.10     1792.00        0.32       637.0        516.12    1.04        0.31     1218.06        0.41
+G1 hard3of5 q=None      3344.0        613.90    1.01        0.09     2149.47        0.28       698.0        299.48    1.02        0.17     1213.67        0.23
+G2 soft5 q=0.2          2662.0        570.59    1.01        0.07     3585.85        0.21       619.0       1054.98    1.06        0.44     1259.12        0.62
+G1 soft5 q=0.2          4205.0      -1059.65    0.99       -0.14     2999.53       -0.43       999.0       1398.52    1.06        0.64     1344.40        0.91
+G3 soft5 q=0.05         2086.0      -1358.41    0.95       -0.35     1720.07       -1.07       509.0        451.58    1.06        0.40      909.17        0.57
+G3 soft5 q=0.1          3777.0      -4126.67    0.91       -0.79     4776.69       -2.46       937.0      -1105.06    0.93       -0.76     1961.18       -1.06
+G3 hard3of5 q=None      4565.0      -5526.95    0.91       -0.93     5958.41       -2.93       991.0      -1714.36    0.90       -1.20     2355.24       -1.58
+G3 soft5 q=0.2          6546.0      -7091.68    0.91       -0.99     7752.01       -3.21      1557.0      -1624.12    0.94       -0.87     2563.36       -1.21
+
+== single models (information only)
+                fit_trades  fit_net_pips  fit_pf  fit_sharpe  fit_max_dd  fit_t_stat  val_trades  val_net_pips  val_pf  val_sharpe  val_max_dd  val_t_stat
+G1 logit q=0.1      2645.0      -2185.69    0.95       -0.35     3381.55       -1.09       695.0       1545.92    1.10        0.84     1100.08        1.17
+G1 lgbm q=0.1       2199.0        813.16    1.02        0.14     1664.07        0.46       610.0      -2078.50    0.86       -1.22     2715.07       -1.71
+G1 et q=0.1         2640.0      -1030.99    0.98       -0.16     2800.22       -0.52       588.0       -639.23    0.95       -0.39     1793.99       -0.55
+G1 knn q=0.1        3146.0      -3301.77    0.94       -0.48     5052.45       -1.57       723.0         88.49    1.01        0.05     1232.91        0.07
+G1 mlp q=0.1        2685.0      -4464.95    0.91       -0.70     5056.97       -2.25       623.0      -1630.73    0.89       -0.94     2796.70       -1.38
+G2 logit q=0.1      1791.0       1324.05    1.03        0.18     2048.39        0.60       440.0        741.97    1.06        0.40      804.87        0.53
+G2 lgbm q=0.1       1415.0       3745.95    1.13        0.63     2178.43        1.98       385.0        414.44    1.04        0.22     1897.55        0.32
+G2 et q=0.1         1572.0       2354.69    1.07        0.37     1450.02        1.15       358.0        -97.17    0.99       -0.05     1168.57       -0.08
+G2 knn q=0.1        2093.0      -1728.84    0.96       -0.22     3705.60       -0.73       537.0      -1562.26    0.91       -0.72     2607.29       -1.00
+G2 mlp q=0.1        1924.0      -1865.14    0.96       -0.26     5244.33       -0.84       462.0      -2093.11    0.86       -1.02     3199.20       -1.46
+G3 logit q=0.1      3897.0      -3543.45    0.93       -0.58     4374.94       -2.00      1018.0       -383.38    0.98       -0.25     1404.23       -0.34
+G3 lgbm q=0.1       3417.0      -4370.08    0.90       -0.88     4761.17       -2.72       880.0      -1704.60    0.88       -1.13     2559.76       -1.66
+G3 et q=0.1         3649.0      -5299.52    0.88       -1.06     5560.89       -3.27       801.0      -1669.13    0.88       -1.21     2166.54       -1.70
+G3 knn q=0.1        4444.0      -8287.51    0.85       -1.42     9542.02       -4.63      1081.0      -1186.11    0.93       -0.78     2203.15       -1.08
+G3 mlp q=0.1        4371.0      -5331.19    0.90       -0.87     5998.67       -2.88      1032.0       -233.20    0.99       -0.15     1364.05       -0.22
