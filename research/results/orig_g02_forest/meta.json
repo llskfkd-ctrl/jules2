@@ -1,0 +1,21 @@
+{
+ "env": ".env.example",
+ "overrides": [
+  "MODELS=forest",
+  "MIN_AGREE=1"
+ ],
+ "cost": [
+  "SPREAD_PIPS=0.6",
+  "SLIPPAGE_PIPS=0.8999999999999999",
+  "SWAP_LONG_PIPS=0.1",
+  "SWAP_SHORT_PIPS=-1.45"
+ ],
+ "fingerprint": "a8510b7c1fa98786",
+ "model_seed": 0,
+ "model_seeds": 1,
+ "git": "e22f247",
+ "data_hash": "b3b0365af25c3b06",
+ "seconds": 671,
+ "n_trades": 775,
+ "timeframe": "H1"
+}
