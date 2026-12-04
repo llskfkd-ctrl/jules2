@@ -79,3 +79,22 @@ def test_confidence_low_fraction_and_causal():
     cut = 20000
     low2 = bias.confidence_low(c, P.iloc[:cut], sig.iloc[:cut])
     assert (low2 == low.iloc[:cut]).all()               # buduce sviecky nemenia minule rozhodnutia
+
+
+def test_walk_forward_keeps_extra_with_mtf(monkeypatch):
+    """Predikcie MTF nesmu prepisat data filtrov (extra) pre dalsie obdobia."""
+    import mtf
+    c = copy.copy(base_cfg)
+    c.__dict__.update(META_FILTER=True, DAILY_BIAS=[], MIN_TRAIN_ROWS=500, MAX_TRAIN_ROWS=3000, MODELS=["lgbm"],
+                      N_FEATURES=0, MTF_MODE="vote", MODEL_SEEDS=1, TIMEFRAME="H1", HORIZON_BARS=4, EXIT_BARS=12,
+                      SL_PIPS=0.0, TP_PIPS=0.0, SL_ATR=2.0, TP_ATR=3.0)
+    monkeypatch.setattr(mtf, "train_fold", lambda *a, **k: {})
+    monkeypatch.setattr(mtf, "predict_fold", lambda cfg, f, M, mask: {"mtf|H1|1|ridge": np.full(int(mask.sum()), 0.5)})
+    df = synthetic(24 * 400, seed=9)
+    X, A, fwd = engine.prepare(c, df, {}, 0.01)
+    extra = engine.prepare_extra(c, df, A, 0.01)
+    starts = [pd.Timestamp("2024-10-01"), pd.Timestamp("2024-11-01"), pd.Timestamp("2024-12-01")]
+    P, folds = engine.walk_forward(c, df, X, fwd, starts, M={"valid": {}}, extra=extra)
+    for s in starts:
+        part = P[(P.index >= s) & (P.index < s + pd.DateOffset(months=1))]
+        assert part[["meta_l", "meta_s"]].notna().all().all(), s

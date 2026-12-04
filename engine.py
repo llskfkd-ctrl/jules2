@@ -200,8 +200,8 @@ def walk_forward(cfg, df, X, fwd, starts, cache=None, progress=False, M=None, ex
         if mask.any():
             part = predict_fold(cfg, fold, X[mask], extra)
             if M is not None:
-                extra = mtf.predict_fold(cfg, fold["mtf"], M, mask.values)
-                part = pd.concat([part, pd.DataFrame(extra, index=part.index)], axis=1)
+                mtf_part = mtf.predict_fold(cfg, fold["mtf"], M, mask.values)
+                part = pd.concat([part, pd.DataFrame(mtf_part, index=part.index)], axis=1)
             out.append(part); folds.append(fold)
         if progress:
             print(f"\r  trenujem a testujem: {i + 1}/{len(starts)}  ({s:%Y-%m})   ", end="", flush=True)
