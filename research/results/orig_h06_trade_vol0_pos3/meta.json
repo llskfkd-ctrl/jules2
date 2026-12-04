@@ -1,0 +1,22 @@
+{
+ "env": ".env.example",
+ "overrides": [
+  "LABEL_MODE=trade",
+  "VOL_MIN_PCT=0.0",
+  "MAX_POSITIONS=3"
+ ],
+ "cost": [
+  "SPREAD_PIPS=0.6",
+  "SLIPPAGE_PIPS=0.8999999999999999",
+  "SWAP_LONG_PIPS=0.1",
+  "SWAP_SHORT_PIPS=-1.45"
+ ],
+ "fingerprint": "520a8699e620d07b",
+ "model_seed": 0,
+ "model_seeds": 1,
+ "git": "543a057",
+ "data_hash": "b3b0365af25c3b06",
+ "seconds": 769,
+ "n_trades": 1332,
+ "timeframe": "H1"
+}
