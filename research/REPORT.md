@@ -320,3 +320,49 @@ listed in section 1 in `rawdata/`. The registry of all runs: `research/results/r
   untouched data (e.g. forward demo trading from 12/2026, or other pairs / periods not yet looked at).
 * For the original bot: re-evaluate with the cost model of section 3 and on forward data only before
   relying on it; its 2024-26 result is encouraging but not independent of its tuning history.
+
+## 14. Clean test of the original bot: more models and parameters (pre-registered grid, 12/2026)
+Request: try different models and bot parameters, tested cleanly. Design (`research/grid/PREREG.md`, written and
+committed **before** any grid result existed):
+* 31 configurations of the unchanged original bot (`research/grid/grid.json`): default, 7 single models
+  (logit, forest, lgbm, mlp, and new in `models.py`: `hgb` HistGradientBoosting, `rf` RandomForest, `nb`
+  GaussianNB), 5 model ensembles, horizon 6/24, SIGNAL_Q 0.10/0.30, SL/TP variants, LABEL_MODE=trade, no
+  volatility filter, D1 trend filter, meta filter, daily bias, 3 positions, close on opposite, 3-year training,
+  24-bar exit, 3 seeds, MTF vote, no spread filter. Each run is the bot's own monthly walk-forward (every trade is
+  out-of-sample for the model fit), cost model of section 3. `python research/grid_run.py 2`.
+* Choice of configuration is itself walk-forward: each January 2020..2026 the config with the best Sharpe on
+  trades closed 2017-01-01 .. previous year end (>= 40 trades) is traded for that year (top-1), or the best three
+  with 1/3 weight (top-3). `python research/grid_select.py` -> `results/grid_select.json`.
+* Pre-registered success criterion: top-1 or top-3 over 2020-2026 with PF >= 1.15, t >= 2, better than the
+  equal-weight average of all configs, and not negative in 2024-2026.
+
+Result (pips, cost model included; all 31 configs finished, none failed):
+
+| 2020-2026 | trades | net pips | PF | Sharpe | max DD | t |
+|---|---|---|---|---|---|---|
+| select top-1 | 514 | +975 | 1.12 | 0.39 | 689 | 0.98 |
+| select top-3 | 1383 | +877 | 1.11 | 0.41 | 570 | 1.48 |
+| default g00 | 420 | +879 | 1.12 | 0.35 | 970 | 0.89 |
+| all 31 equal weight | 16554 | +460 | 1.05 | 0.21 | 691 | 2.24 |
+
+| sub-period | top-1 | top-3 | default | equal weight |
+|---|---|---|---|---|
+| 2020-2023 net / PF | +611 / 1.10 | +702 / 1.13 | +26 / 1.00 | +139 / 1.02 |
+| 2024-2026 net / PF | +364 / 1.17 | +175 / 1.08 | +853 / 1.40 | +321 / 1.10 |
+
+Years (net pips): top-1 2020 +332, 2021 -531, 2022 +1057, 2023 -246, 2024 +233, 2025 +6, 2026 +124;
+default 2020 +47, 2021 -354, 2022 +149, 2023 +184, 2024 +206, 2025 -125, 2026 +772.
+Block bootstrap P(loss) 2020-2026: top-1 14.8 %, top-3 14.2 %, default 17.3 %, equal weight 30.9 %.
+Chosen top-1: g20 (no volatility filter) in 2020-21, g19 (LABEL_MODE=trade) in 2022-26.
+
+**Verdict: the criterion is NOT met** (PF 1.12 / 1.11 < 1.15, t 0.98 / 1.48 < 2). Selecting models / parameters
+by past performance gives roughly the same as simply keeping the default, with a smaller drawdown; no
+configuration is demonstrably better. Per-config observations (hindsight, 2020-2026, for information only):
+* The new models are the worst: nb Sharpe -0.56, hgb -0.43, rf -0.35, mlp -0.23, plain lgbm -0.10.
+  Flexible models overfit the 5-year window; the default ensemble and simple logit / forest are better.
+* Best in hindsight: g19 LABEL_MODE=trade (Sharpe 0.64, PF 1.23) and g24 MAX_POSITIONS=3 (0.61, but
+  max DD 1677 pips). Deflated Sharpe of the best of 31: 0.55 -> not significant after the number of trials.
+* g25 CLOSE_ON_OPPOSITE produced exactly the default trades; g30 without spread filter is worse (Sharpe 0.07).
+* Most of the default's 2024-26 profit comes from 2026 (+772 of +853); 2020-2025 together is about +106 pips.
+* Limitation: 2024-2026 had already been looked at (section 9), so the grid was designed with that knowledge;
+  the selection rule itself is the safeguard, not the period.
