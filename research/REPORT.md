@@ -392,6 +392,24 @@ seeing grid 1). New models: lda Sharpe 0.21, logit_l1 0.04 → no improvement ov
 Practical reading: LABEL_MODE=trade is the one change that helps consistently across combinations (g19, h01,
 h02, h04, h07 all above the default); it is a reasonable candidate for a forward demo test, not a proven edge.
 
+### 15.D Tree models added "properly" to the original bot (grid 3, `PREREG5.md`)
+New option `ENSEMBLE=soft` (average of the models' confidences instead of hard voting; default stays `vote`) and 8
+configurations. Walk-forward selection over all 63 configs: top-1 2020-2026 +1277 pips, PF 1.21, t 1.50 ->
+**criterion not met** (top-3 PF 1.07). Per configuration (2020-2026, hindsight, information only):
+
+| config | trades | net pips | PF | Sharpe | max DD | t | 2020-23 net | 2024-26 net |
+|---|---|---|---|---|---|---|---|---|
+| k07: trade + SIGNAL_Q 0.10 + EXIT_BARS 24 + logit,forest,lgbm 2 of 3 | 276 | +2160 | 1.50 | 1.07 | 335 | 2.70 | +1506 | +654 |
+| h07: same with logit,forest | 185 | +1568 | 1.59 | 0.98 | 297 | 2.52 | +1127 | +441 |
+| default g00 | 420 | +879 | 1.12 | 0.35 | 970 | 0.89 | +26 | +853 |
+| soft logit,forest,lgbm (k03 / k05) | 771 / 774 | +305 / +15 | 1.02 / 1.00 | 0.10 / 0.00 | | | | |
+
+* Soft voting was **worse** in every variant (k03, k04, k05, k08): averaging lets weak signals through; the hard
+  2-of-3 vote with veto works better here.
+* Adding LightGBM as a third voter to h07 (k07) raised net pips and Sharpe with similar drawdown; k07 is positive in
+  6 of 7 years (2025: -103). Deflated Sharpe of the best of 63: 0.86 (< 0.95) and the grid was designed after
+  seeing earlier results -> a candidate for a **demo forward test** (`.env.kandidat_k07`), not a proven edge.
+
 ### 15.B Trading rules from published research (`families2.py`, `round2_families.py`)
 18 rules with parameters taken from the papers' descriptions (no fitting): gotobi / Tokyo-fixing (Ito & Yamada
 2017; Bessho, Sugimoto & Suzuki 2023), local-hours depreciation (Breedon & Ranaldo 2013), intraday momentum
