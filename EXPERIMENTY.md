@@ -202,3 +202,14 @@ percentil jeho odchýlky od mediánu za rovnaké okno. Dolná tretina 0,5× lot:
 | V1 + koniec mesiaca 5 | 27 657 | 29 000 | 2 333 | 11,9 | +700 |
 | **V1 + koniec mesiaca 5 + istota 0,5×** | **30 310** | **31 395** | **2 206** | **13,7** | **+788** |
 Pipy pri istote sú vážené lotom a normalizované na rovnakú priemernú veľkosť pozície.
+
+## Patterny ako indikátory (M15): horšie
+Patterny: engulfing, pin bar, inside bar, prieraz 20/96 sviečok, poloha v rozpätí 20/96, séria sviečok rovnakej farby,
+vzdialenosť od okrúhlej ceny, stlačenie rozpätia (squeeze); navyše `dow_onehot,day`. Pridané k indikátorom M15 pre
+lgbm aj meta modely, rovnaké vyhodnotenie:
+| kombinácia | seed 0 bez / s patternami | seed 1 bez / s patternami |
+|---|---|---|
+| V1 | 23 956 / 22 912 | 22 734 / 19 804 (1 stratový rok) |
+| V1 + koniec mes. 5 + istota 0,5× | 31 168 / 29 390 | 30 310 / 26 236 (1 stratový rok) |
+Stromové modely si podobné informácie poskladajú z existujúcich indikátorov (sviečka, RSI, stochastic, vzdialenosti
+od EMA/SMA); patterny pridávajú hlavne šum.
