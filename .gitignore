@@ -8,3 +8,4 @@ manual_tickets.txt
 rawdata/
 research/results/registry.jsonl
 research/logs/
+research/results/orig_g*/signals.csv

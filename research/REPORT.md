@@ -5,9 +5,10 @@
 out-of-sample test** (2024-01 .. 2026-12: 168 trades, −739 pips, PF 0.57, Sharpe −1.52, losing in all three
 years; Monte Carlo P(loss) 99 %). Of the five frozen candidates only C (breakout + LightGBM filter) was
 positive (+273 pips, PF 1.14, Sharpe 0.22, t = 0.39 – not significant). The original bot's H1 default
-configuration was positive on the same period (+853 pips, PF 1.40, Sharpe 0.86, t = 1.43), but its settings
-were chosen in earlier sessions on data that include 2024-2026, so it is not a clean out-of-sample result
-either (section 2).
+configuration was positive on the same period (+853 pips, PF 1.40, Sharpe 0.86, t = 1.43), and so was the
+recommended M15 configuration (seed 0 / 1: PF 1.11 / 1.07, t 2.43 / 1.72, losing year 2025), but both were
+tuned in earlier sessions on data that include 2024-2026, so they are not clean out-of-sample results either
+(section 2), and the M15 edge disappears with one extra pip of cost per trade (PF 1.04 / 1.01).
 
 What the work did deliver:
 * a leak-free research framework (fixed chronological splits, one data loader that physically cuts the test
@@ -87,7 +88,13 @@ Run unchanged (`engine.run_backtest`, monthly walk-forward on a 5-year window) t
 |---|---|---|---|---|---|---|---|
 | H1 default (`.env.example`), seed 0 | train 2017-21 | 197 | −285 | 0.90 | −0.24 | 658 | −0.58 |
 | | val 2022-23 | 153 | +333 | 1.11 | 0.38 | 477 | 0.50 |
-| M15 recommended (`.env.odporucane`), seeds 0, 1 | | _M15_BASELINE_ | | | | | |
+| M15 recommended (`.env.odporucane`), seed 0 | train 2017-21 | 5 603 | +7 412 | 1.11 | 0.58 | 3 742 | 3.01 |
+| | val 2022-23 | 3 327 | +7 753 | 1.14 | 0.86 | 4 417 | 3.08 |
+| M15 recommended, seed 1 | train 2017-21 | 5 579 | +7 923 | 1.12 | 0.62 | 3 227 | 3.22 |
+| | val 2022-23 | 3 399 | +9 003 | 1.16 | 0.99 | 4 785 | 3.56 |
+
+The M15 configuration holds up after realistic costs on 2017-2023 (pips summed over up to 7 simultaneous
+positions, hence the large drawdowns in pips), but its edge is thin: ≈ 1.3-2.6 pips per trade.
 
 Weaknesses of the original system found while reproducing it:
 * **cost sensitivity / realism**: the earlier reports used a 0.3 pip spread; with spread ≥ 0.6 + commission
@@ -236,13 +243,15 @@ reproduces every deterministic candidate's development numbers exactly (C differ
 | D Tokyo-range breakout | 65 | −917 | 0.41 | −1.59 | −1.82 | 971 | −14.1 | 38 % | −2.89 | −246 / −395 / −276 |
 | **E = ½ B + ½ D (primary)** | 168 | **−739** | **0.57** | **−1.52** | −2.23 | 756 | −4.4 | 32 % | −2.71 | −170 / −384 / −185 |
 | original H1 default (seed 0) | 113 | +853 | 1.40 | 0.86 | 1.33 | 335 | +7.5 | 58 % | 1.43 | +206 / −125 / +772 |
-| original M15 recommended | _M15_TEST_ | | | | | | | | | |
+| original M15 recommended, seed 0 | 3 501 | +5 786 | 1.11 | 0.60 | – | 4 059 | +1.7 | – | 2.43 | +1 781 / −1 467 / +5 472 |
+| original M15 recommended, seed 1 | 3 473 | +4 098 | 1.07 | 0.43 | – | 3 905 | +1.2 | – | 1.72 | +1 798 / −1 605 / +3 905 |
 
 E in % of equity (each sleeve trade risks 0.25 % at its initial stop, simple sum): −12.4 % over the test,
 2024 / 2025 / 2026 = −4.9 / −5.0 / −2.4 %, max DD 12.6 %, PF 0.56, Sharpe −1.69.
 
 Stress on the test period (Sharpe): E cost ×2 −1.84, delay 1 bar −1.10; C cost ×1.5 0.06, cost ×2 −0.19,
-delay 1 bar −0.64; original H1 cost +1 pip 0.74. C seeds 101 / 102 / 103: 0.22 / 0.27 / 0.23.
+delay 1 bar −0.64; original H1 cost +1 pip 0.74; original M15 cost +1 pip: seed 0 PF 1.04 / Sharpe 0.23 / t 0.96, seed 1 PF 1.01 / 0.07 / 0.26
+(the M15 edge is about one pip per trade). C seeds 101 / 102 / 103: 0.22 / 0.27 / 0.23.
 
 Monte Carlo on the test trades (5 000 resamples, trade bootstrap / 20-day block bootstrap of daily P&L):
 | | P(loss) trades | P(loss) blocks | Sharpe p5 / median | max DD p95 |
@@ -253,6 +262,7 @@ Monte Carlo on the test trades (5 000 resamples, trade bootstrap / 20-day block 
 | D | 99.9 % | 99.8 % | −2.44 / −1.65 | 1 522 |
 | E | 99.4 % | 99.3 % | −2.88 / −1.53 | 1 222 |
 | original H1 default | 7 % | 6 % | −0.03 / 0.79 | 646 |
+| original M15 recommended s0 / s1 | – | 14 % / 22 % | −0.33 / 0.59, −0.46 / 0.42 | 8 684 / 8 763 |
 
 Regimes on the test period (trades / net pips / PF): E bull 38 / −74 / 0.75, bear 14 / −121 / 0.26,
 sideways 116 / −544 / 0.56; original H1 default bull 25 / −16 / 0.97, bear 21 / +453 / 2.46, sideways

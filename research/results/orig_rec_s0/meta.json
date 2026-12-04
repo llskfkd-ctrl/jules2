@@ -1,0 +1,20 @@
+{
+ "env": ".env.odporucane",
+ "overrides": [
+  "MODEL_SEED=0"
+ ],
+ "cost": [
+  "SPREAD_PIPS=0.6",
+  "SLIPPAGE_PIPS=0.8999999999999999",
+  "SWAP_LONG_PIPS=0.1",
+  "SWAP_SHORT_PIPS=-1.45"
+ ],
+ "fingerprint": "12b18a54ac9f6abb",
+ "model_seed": 0,
+ "model_seeds": 3,
+ "git": "066b369",
+ "data_hash": "43632c8f0ff4f092",
+ "seconds": 3625,
+ "n_trades": 12431,
+ "timeframe": "M15"
+}
