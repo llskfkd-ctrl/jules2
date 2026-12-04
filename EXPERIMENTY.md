@@ -237,3 +237,19 @@ normalizované), prepad 2 022. Roky 2018–2026: +3 530, +1 282, +4 788, +1 324,
 Poznámka: prvý beh na H1 bol chybný (`main.load_data` čítal globálny config s M15, takže model H1 dostal M15 dáta a
 indikátory vyšších TF sa pozerali do budúcnosti; výsledok 86 886 pip pri prepade 395 bol nereálny). Opravené
 v skriptoch experimentov, H1 sa prepočítava. Behy M15 sa to netýka (TIMEFRAME sa nemenil).
+
+## Timeframe H1 namiesto M15 (opravený beh, seed 0; HORIZON_BARS=4, EXIT_BARS=12 = rovnaký čas ako M15)
+| kombinácia | M15 | H1 | H1 + patterny na všetkých TF |
+|---|---|---|---|
+| V1 | 23 956 (prepad 2 765, 0 strat. rokov) | 9 132 (4 792, 2) | 6 977 (5 451, 3) |
+| V1 + koniec mes. 5 + istota 0,5× | 31 168 (2 028, 0) | 10 445 (3 752, 4) | 8 198 (5 010, 3) |
+M15 ostáva výrazne najlepší. Ďalšie seedy H1 sa už nepočítali (rozdiel je príliš veľký).
+
+## Kontrola SIGNAL_Q a počtu pozícií v plnej kombinácii (seedy 0–3, najhorší seed)
+| SIGNAL_Q | 5 pozícií | 7 pozícií |
+|---|---|---|
+| 0,4 | 16 259 | 21 363 |
+| 0,5 | 20 919 | 26 783 |
+| **0,6** | 23 230 | **30 310** (prepad 2 221) |
+| 0,7 | 22 272 | 29 519 (prepad 2 633) |
+Žiadny variant nemá stratový rok. 0,6 a 7 pozícií ostáva.
