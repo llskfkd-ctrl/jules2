@@ -81,20 +81,21 @@ def menu(geoms=("G1", "G2", "G3")):
 def dev():
     df = wf.load(SYMBOL)
     rows, info = {}, {}
-    for g in ("G1", "G2", "G3"):
-        f = wf.OUT / f"oos_{g}_{SYMBOL}.pkl.gz"
+    runs = [(g, "") for g in ("G1", "G2", "G3", "G4", "G5")] + [(g, "_pool") for g in ("G2", "G4", "G5")]
+    for g, tag in runs:
+        f = wf.OUT / f"oos_{g}_{SYMBOL}{tag}.pkl.gz"
         if not f.exists():
             print("missing", f); continue
         P = pd.read_pickle(f); P = P[P.index < "2024-01-01"]
         for _, e, q in [x for x in menu((g,))]:
             le, se = scores(P, MODELS, e, q)
             tr = backtest(df, P, g, le, se)
-            key = f"{g} {e} q={q}"
+            key = f"{g}{tag} {e} q={q}"
             rows[key] = {s: M.summarize(tr, a, b) for s, (a, b) in SPLITS.items()}
         for m in MODELS:                            # single models, information only
             le, se = scores(P, (m,), "single", 0.10)
             tr = backtest(df, P, g, le, se)
-            info[f"{g} {m} q=0.1"] = {s: M.summarize(tr, a, b) for s, (a, b) in SPLITS.items()}
+            info[f"{g}{tag} {m} q=0.1"] = {s: M.summarize(tr, a, b) for s, (a, b) in SPLITS.items()}
     show = ["trades", "net_pips", "pf", "sharpe", "max_dd", "t_stat"]
 
     def tab(R):
@@ -104,7 +105,12 @@ def dev():
     t = tab(rows).astype(float).sort_values("fit_sharpe", ascending=False); print(t.round(2).to_string())
     print("\n== single models (information only)")
     print(tab(info).astype(float).round(2).to_string())
-    C.save_json(Path(__file__).resolve().parent / "out" / "dev_results.json", dict(menu=rows, singles=info))
+    ok = t[(t.fit_trades >= 150) & (t.val_sharpe > 0) & (t.fit_t_stat >= 2)]
+    choice = ok.index[0] if len(ok) else None
+    print(f"\nvariants tried: {len(t)}; passing the gate (fit trades >= 150, val Sharpe > 0, fit t >= 2):",
+          list(ok.index), "-> chosen:", choice)
+    C.save_json(Path(__file__).resolve().parent / "out" / "dev_results.json",
+                dict(menu=rows, singles=info, chosen=choice))
     return t
 
 
