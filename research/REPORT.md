@@ -371,6 +371,27 @@ configuration is demonstrably better. Per-config observations (hindsight, 2020-2
 Everything in this round was pre-registered (rules and success criteria committed before the first run on
 real data): `research/grid/PREREG2.md` (A), `PREREG3.md` (B), `PREREG4.md` (C).
 
+### 15.A Original bot: combinations, fine tuning, new models (grid 2, `PREREG2.md`)
+24 new configurations (combinations of the best grid-1 settings, neighbours of the defaults, new models `lda` and
+`logit_l1`), all finished. Same walk-forward selection over grid 1 + grid 2 (55 configs),
+`python research/grid_select.py --grids grid.json,grid2.json --out grid_select_round2.json`:
+
+| 2020-2026 | trades | net pips | PF | Sharpe | max DD | t |
+|---|---|---|---|---|---|---|
+| select top-1 | 340 | +1059 | 1.22 | 0.55 | 732 | 1.46 |
+| select top-3 | 1766 | +936 | 1.10 | 0.41 | 715 | 1.63 |
+| default g00 | 420 | +879 | 1.12 | 0.35 | 970 | 0.89 |
+| all 55 equal weight | 30419 | +752 | 1.07 | 0.35 | 648 | 4.86 |
+
+2020-2023 / 2024-2026 net: top-1 +618 / +441, top-3 +625 / +311, default +26 / +853. Block bootstrap P(loss):
+top-1 6.9 %, default 17.3 %. **Criterion not met** (top-1 PF 1.22 but t 1.46 < 2; top-3 PF 1.10). The selection
+is better than the default in Sharpe and drawdown, but not significantly. Chosen top-1: h01 (2020), h18 (2021),
+h07 = LABEL_MODE=trade + SIGNAL_Q=0.10 + EXIT_BARS=24 (2022-2026). Hindsight-best h07: 185 trades, PF 1.59,
+Sharpe 0.98, t 2.52, Deflated Sharpe with N = 55: 0.82 (< 0.95, not significant; and grid 2 was designed after
+seeing grid 1). New models: lda Sharpe 0.21, logit_l1 0.04 → no improvement over logit / forest.
+Practical reading: LABEL_MODE=trade is the one change that helps consistently across combinations (g19, h01,
+h02, h04, h07 all above the default); it is a reasonable candidate for a forward demo test, not a proven edge.
+
 ### 15.B Trading rules from published research (`families2.py`, `round2_families.py`)
 18 rules with parameters taken from the papers' descriptions (no fitting): gotobi / Tokyo-fixing (Ito & Yamada
 2017; Bessho, Sugimoto & Suzuki 2023), local-hours depreciation (Breedon & Ranaldo 2013), intraday momentum
