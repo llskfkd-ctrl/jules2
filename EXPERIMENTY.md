@@ -221,3 +221,9 @@ od EMA/SMA); patterny pridávajú hlavne šum.
 | V1 | 27 146 | 3 072 | +1 100 | +1 940 | +3 634 | +1 325 | +5 456 | +6 192 | +2 985 | +3 645 | +951 |
 | **V1 + koniec mes. 5 + istota 0,5×** | **33 703** | **2 221** | +2 601 | +1 686 | +5 146 | +1 528 | +6 023 | +8 243 | +2 425 | +3 586 | +1 633 |
 Pri istote sú pipy vážené lotom a normalizované na rovnakú priemernú veľkosť. Rok 2026 je do 2. 12.
+
+## Overenie implementácie v bote (plný `engine.run_backtest`, seed 0)
+`MODEL_SEEDS=3 SIGNAL_Q=0.6 META_FILTER=true DAILY_BIAS=d1,w,m,q,y` (ostatné z tvojho .env):
+7 711 obchodov, 24 153 pip, prepad 2 769, žiadny stratový rok (experiment: 7 738 obchodov, 23 956 pip, prepad 2 765).
+S `SKIP_MONTH_END_DAYS=5`: 28 018 pip, prepad 2 178. S `CONF_LOW_LOT=0.5` navyše: 31 258 pip (vážené lotom,
+normalizované), prepad 2 022. Roky 2018–2026: +3 530, +1 282, +4 788, +1 324, +5 567, +8 175, +1 533, +3 307, +751.
