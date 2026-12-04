@@ -1,0 +1,51 @@
+{
+ "name": "E_portfolio_B_D",
+ "members": [
+  {
+   "name": "B_breakout_meta_logit",
+   "family": "breakout",
+   "params": {
+    "N": 240,
+    "sl": 1.0,
+    "trail": 4.0
+   },
+   "meta": {
+    "kind": "logit",
+    "q": 0.5,
+    "seeds": 1,
+    "min_trades": 250,
+    "first_year": 2012
+   },
+   "sizing": {
+    "mode": "fixed_risk",
+    "risk_pct": 0.5
+   }
+  },
+  {
+   "name": "D_asia_breakout",
+   "family": "asia_breakout",
+   "params": {
+    "start": 11,
+    "last_entry": 15,
+    "sl": 2.0,
+    "tp": 2.0,
+    "buffer": 0.5,
+    "rmin": 0.0,
+    "rmax": 2.0
+   },
+   "meta": null,
+   "sizing": {
+    "mode": "fixed_risk",
+    "risk_pct": 0.5
+   }
+  }
+ ],
+ "weights": [
+  0.5,
+  0.5
+ ],
+ "sizing": {
+  "mode": "fixed_risk",
+  "risk_pct": 0.25
+ }
+}

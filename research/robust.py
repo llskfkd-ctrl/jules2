@@ -42,6 +42,8 @@ def mc_blocks(d, n=5000, block=20, seed=12):
 
 def sweeps(cand, df, F):
     out = {}
+    if cand.get("members"):
+        return pd.DataFrame(columns=["fit_sharpe", "val_sharpe", "fit_pf", "val_pf"])
     for k, v in cand["params"].items():
         if isinstance(v, bool) or not isinstance(v, (int, float)) or v == 0 or k in ("hour",):
             continue
@@ -60,13 +62,13 @@ def other_feed(cand, symbol, start, extra_cost=0.0):
     prof = C.read_bars("H1").spread_pips.groupby(C.read_bars("H1").index.hour).median()
     p["spread_pips"] = prof.reindex(p.index.hour).values
     p = p[p.index <= X.DEV_END]
-    tr = K.build_trades(cand, p, F=MT.feature_matrix(p) if cand.get("meta") else None, extra_cost=extra_cost)
+    tr = K.build_trades(cand, p, F=MT.feature_matrix(p) if K.needs_features(cand) else None, extra_cost=extra_cost)
     return M.summarize(tr, start, str(p.index[-1]))
 
 
 def main(path):
     cand = K.load(path); name = cand["name"]
-    df = X.dev_data(); F = MT.feature_matrix(df) if cand.get("meta") else None
+    df = X.dev_data(); F = MT.feature_matrix(df) if K.needs_features(cand) else None
     rows, extra = {}, {}
     base = K.build_trades(cand, df, F=F)
     rows["base"] = ev(base)
@@ -74,7 +76,7 @@ def main(path):
                     ("cost +1pip", dict(extra_cost=1.0)), ("delay 1 bar", dict(delay=1)),
                     ("delay 2 bars", dict(delay=2))):
         rows[lab] = ev(K.build_trades(cand, df, F=F, **kw))
-    if cand.get("meta"):
+    if cand.get("meta") or any(m.get("meta") for m in cand.get("members", [])):
         for s in (1, 2, 3, 4):
             rows[f"seed {s}"] = ev(K.build_trades(cand, df, F=F, seed=s))
     for sp in ("fit", "val"):

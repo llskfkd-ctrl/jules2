@@ -1,0 +1,18 @@
+{
+ "name": "D_asia_breakout",
+ "family": "asia_breakout",
+ "params": {
+  "start": 11,
+  "last_entry": 15,
+  "sl": 2.0,
+  "tp": 2.0,
+  "buffer": 0.5,
+  "rmin": 0.0,
+  "rmax": 2.0
+ },
+ "meta": null,
+ "sizing": {
+  "mode": "fixed_risk",
+  "risk_pct": 0.5
+ }
+}

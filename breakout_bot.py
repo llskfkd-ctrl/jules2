@@ -1,26 +1,30 @@
-"""EURJPY H1 breakout + ML meta-filter bot (the frozen research candidate, see research/REPORT.md).
+"""EURJPY research-candidate bot (MT5): default = portfolio E (see research/REPORT.md).
 
   python breakout_bot.py backtest   backtest of the candidate on data/ (+ data/EURJPY_H1_pre2016.csv if present)
-  python breakout_bot.py signal     current decision from MT5 data, sends nothing
+  python breakout_bot.py signal     current decisions from MT5 data, sends nothing
   python breakout_bot.py live       live loop (orders only with BRK_LIVE_ORDERS=true)
 
-The original bot (main.py, engine.py, live.py, ...) is untouched; this is a separate, simpler strategy with
-its own magic number. Backtest and live share ONE decision function (Brain.decide); tests/test_breakout_bot.py
-replays it bar by bar on history and checks that it reproduces the backtest trade for trade.
+The original bot (main.py, engine.py, live.py, ...) is untouched; this is a separate strategy with its own magic
+numbers. Backtest and live share ONE decision path (Brain.decide over the backtester's per-bar arrays);
+research/tests/test_breakout_bot.py replays it bar by bar and checks it reproduces the backtest trade for trade.
 
-Rules (all on closed H1 bid bars, broker server time):
-  entry  : H1 close above the highest high of the previous N=240 bars -> long at the next open (below the lowest
-           low -> short); only when flat; no entries 22:00-01:59 and Friday from 19:00
-  filter : logistic-regression meta model (retrained every January 1 on all past trades of the rule that closed
-           before that date) must give P(win) >= median of its own training predictions
-  stop   : initial 1.0 x ATR14(H1) of the signal bar; trailing stop 4.0 x that ATR from the best price since
-           entry (only tightens, moved once per closed bar); no take-profit
-  exit   : stop, or close at the open of the Friday 21:00 bar (no weekend exposure)
-  size   : BRK_RISK_PCT % of equity at the initial stop (default 0.5 %)
+Portfolio E = 50/50 risk split of two independent H1 strategies (closed H1 bid bars, broker server time):
+ B  multi-day breakout + ML filter
+    entry  : H1 close above the highest high of the previous 240 bars -> long at next open (below lowest low ->
+             short); only when flat; no entries 22:00-01:59 and Friday from 19:00
+    filter : logistic regression, retrained each January 1 on all past trades of the rule closed before that date;
+             trade only if P(win) >= median of its own training predictions
+    stop   : 1.0 x ATR14(H1) of the signal bar; trailing 4.0 x that ATR from the best price since entry
+    exit   : stop, or the open of the Friday 21:00 bar
+ D  Tokyo-range breakout (intraday)
+    range  : high/low of 03:00-10:59 server; trade only if range <= 2.0 x ATR14(H1)
+    entry  : first H1 close 11:00-15:00 beyond range high/low +- 0.5 x ATR -> trade at next open
+    stop / target : 2.0 x ATR / 2.0 x range; everything closed at 22:00 server
+Size: weight x BRK_RISK_PCT % of equity at the initial stop.
 
 Environment (.env): MT5_* and SYMBOL as for the original bot, plus
-  BRK_LIVE_ORDERS=false  BRK_RISK_PCT=0.5  BRK_MAGIC=28112027  BRK_MAX_SPREAD_PIPS=3
-  BRK_CANDIDATE=research/candidates/B_breakout_meta_logit.json
+  BRK_LIVE_ORDERS=false  BRK_RISK_PCT=0.5  BRK_MAGIC=28112027 (members use +0, +1)  BRK_MAX_SPREAD_PIPS=3
+  BRK_CANDIDATE=research/candidates/E_portfolio_B_D.json  BRK_ALLOW_REAL=false
 """
 import json, logging, os, sys, time
 from pathlib import Path
@@ -31,20 +35,15 @@ sys.path.insert(0, str(ROOT / "research"))
 import common as C, strategies as S, meta as MT, candidate as K   # noqa: E402
 
 log = logging.getLogger("breakout")
-CAND_PATH = Path(os.getenv("BRK_CANDIDATE", ROOT / "research" / "candidates" / "B_breakout_meta_logit.json"))
+CAND_PATH = Path(os.getenv("BRK_CANDIDATE", ROOT / "research" / "candidates" / "E_portfolio_B_D.json"))
 EPS = 0.05 * C.PIP
 
 
-def flags(t):
-    """(flat, no_entry) for a bar starting at server time t - same rules as strategies.frames()."""
-    h, dow = t.hour, t.dayofweek
-    flat = dow == 4 and h >= 21
-    no_entry = h in S.ROLL_HOURS or (dow == 4 and h >= 19) or flat
-    return flat, no_entry
-
-
 class Brain:
-    """Pure decision logic. prepare() on closed bars, decide() for the bar that is opening now."""
+    """Pure decision logic for ONE (non-portfolio) candidate, driven by the same per-bar arrays as the research
+    backtester (strategies.FAMILIES[...]): entries, stop / take-profit / trailing distances, flat and no-entry
+    bars, signal exits. prepare(df) where df's LAST row may be the bar that is opening now (only its time is
+    used); decide(i, positions) returns the actions at the open of bar i, using closed bars < i only."""
 
     def __init__(self, cand):
         self.cand, self.p, self.m = cand, cand["params"], cand.get("meta")
@@ -53,7 +52,13 @@ class Brain:
     def prepare(self, df):
         self.df = df
         self.spec = S.FAMILIES[self.cand["family"]](df, self.p)
-        self.A = S.atr(df, 14).values
+        n = len(df)
+        z = np.zeros(n, bool)
+        self.exit_l = np.asarray(self.spec.get("exit_l", z), bool)
+        self.exit_s = np.asarray(self.spec.get("exit_s", z), bool)
+        self.tp_d = np.broadcast_to(np.asarray(self.spec.get("tp_d", 0.0), float), (n,))
+        self.tr_d = np.broadcast_to(np.asarray(self.spec.get("tr_d", 0.0), float), (n,))
+        self.max_hold = int(self.spec.get("max_hold", 0))
         if self.m:
             self.F = MT.feature_matrix(df)
             self.base, self.X0, self.y0 = MT.training_set(df, self.spec, self.F)
@@ -67,7 +72,7 @@ class Brain:
         return self._models[year]
 
     def signal(self, j):
-        """Direction of the rule at closed bar j (0 = none), P(win) of the filter (None = no model) and pass."""
+        """Direction of the rule at closed bar j (0 = none), P(win) of the ML filter (None = no model), pass."""
         s = 1 if self.spec["long_e"][j] else (-1 if self.spec["short_e"][j] else 0)
         if not s or not self.m:
             return s, None, bool(s)
@@ -81,36 +86,42 @@ class Brain:
         p = float(MT.predict(ms, np.r_[self.F.values[j], s][None, :])[0])
         return s, p, p >= thr
 
-    def decide(self, now, positions, j=None):
-        """now = open time of the bar that is starting; positions = [dict(ticket, dir, entry_time, sl)].
-        j = index of the last CLOSED bar (default: last row). Returns a list of actions:
-          ("close", ticket) | ("sl", ticket, new_sl) | ("open", dir, sl_dist, info)"""
-        j = len(self.df) - 1 if j is None else j
-        flat, no_entry = flags(now)
-        acts = []
-        if flat:
+    def decide(self, i, positions):
+        """positions = [dict(ticket, dir, entry_time, sl)]. Actions: ("close", ticket) | ("sl", ticket, price) |
+        ("open", dir, sl_dist, tp_dist, info)."""
+        j = i - 1
+        sp = self.spec
+        if sp["flat_bar"][i]:
             return [("close", p["ticket"]) for p in positions]
-        for p in positions:                                  # trailing stop from closed bars since entry
-            e = self.df.index.searchsorted(p["entry_time"])
-            if e > j:
-                continue
-            trd = self.p["trail"] * self.A[e - 1]
-            if p["dir"] > 0:
-                ns = self.df.high.values[e:j + 1].max() - trd
-                if ns > p["sl"] + EPS:
-                    acts.append(("sl", p["ticket"], ns))
-            else:
-                ns = self.df.low.values[e:j + 1].min() + trd
-                if ns < p["sl"] - EPS:
-                    acts.append(("sl", p["ticket"], ns))
-        if positions or no_entry:
-            return acts
-        if self.df.index[j] + pd.Timedelta(hours=1) != now:   # last closed bar must be the previous hour
+        acts, still = [], []
+        for p in positions:
+            e = int(self.df.index.searchsorted(p["entry_time"]))
+            if (p["dir"] > 0 and self.exit_l[j]) or (p["dir"] < 0 and self.exit_s[j]) or \
+                    (self.max_hold and i - e >= self.max_hold):
+                acts.append(("close", p["ticket"])); continue
+            still.append(p)
+            trd = self.tr_d[e - 1] if e >= 1 else 0.0
+            if trd > 0 and e <= j:                         # trailing stop from closed bars since entry
+                if p["dir"] > 0:
+                    ns = self.df.high.values[e:j + 1].max() - trd
+                    if ns > p["sl"] + EPS:
+                        acts.append(("sl", p["ticket"], ns))
+                else:
+                    ns = self.df.low.values[e:j + 1].min() + trd
+                    if ns < p["sl"] - EPS:
+                        acts.append(("sl", p["ticket"], ns))
+        if still or sp["no_entry"][i]:
             return acts
         s, prob, ok = self.signal(j)
-        if s and ok and self.A[j] == self.A[j]:
-            acts.append(("open", s, self.p["sl"] * self.A[j], dict(prob=prob, bar=str(self.df.index[j]))))
+        sl = sp["sl_d"][j]
+        if s and ok and sl == sl:
+            acts.append(("open", s, float(sl), float(self.tp_d[j]), dict(prob=prob, bar=str(self.df.index[j]))))
         return acts
+
+
+def members(cand):
+    """[(member candidate, weight)] - a single strategy is a portfolio of one."""
+    return list(zip(cand["members"], cand["weights"])) if cand.get("members") else [(cand, 1.0)]
 
 
 # ------------------------------------------------------------------ data
@@ -132,7 +143,7 @@ def cmd_backtest():
     import metrics as M
     cand = K.load(CAND_PATH)
     df = load_history(C.read_bars("H1"))
-    F = MT.feature_matrix(df) if cand.get("meta") else None
+    F = MT.feature_matrix(df) if K.needs_features(cand) else None
     tr = K.build_trades(cand, df, F=F)
     rows = {k: M.summarize(tr, *C.SPLITS[k]) for k in C.SPLITS}
     rs = K.risk_scaled(tr, float(os.getenv("BRK_RISK_PCT", 0.5)))
@@ -143,6 +154,9 @@ def cmd_backtest():
 
 
 class Live:
+    """One MT5 loop for all members of the candidate; member k trades with magic BRK_MAGIC + k and risks
+    weight x BRK_RISK_PCT % of equity at its initial stop."""
+
     def __init__(self, cfg, conn):
         import MetaTrader5 as mt5
         self.mt5, self.cfg, self.conn = mt5, cfg, conn
@@ -151,65 +165,65 @@ class Live:
         self.risk = float(os.getenv("BRK_RISK_PCT", 0.5)) / 100
         self.orders = os.getenv("BRK_LIVE_ORDERS", "false").lower() in ("1", "true", "yes", "ano")
         self.max_spread = float(os.getenv("BRK_MAX_SPREAD_PIPS", 3.0))
+        self.members = [(Brain(m), w, self.magic + k) for k, (m, w) in enumerate(members(self.cand))]
         self.done = None
-        self.brain = None
 
-    def positions(self):
+    def positions(self, magic):
         ps = self.mt5.positions_get(symbol=self.cfg.SYMBOL)
         if ps is None:
             raise RuntimeError(f"positions_get: {self.mt5.last_error()}")
-        out = []
-        for p in ps:
-            if p.magic != self.magic:
-                continue
-            out.append(dict(ticket=p.ticket, dir=1 if p.type == self.mt5.POSITION_TYPE_BUY else -1,
-                            entry_time=pd.to_datetime(int(p.time), unit="s").floor("h"), sl=p.sl, raw=p))
-        return out
+        return [dict(ticket=p.ticket, dir=1 if p.type == self.mt5.POSITION_TYPE_BUY else -1,
+                     entry_time=pd.to_datetime(int(p.time), unit="s").floor("h"), sl=p.sl, raw=p)
+                for p in ps if p.magic == magic]
 
-    def modify_sl(self, ticket, sl):
+    def modify_sl(self, pos, sl, magic):
         info = self.conn.symbol()
-        req = {"action": self.mt5.TRADE_ACTION_SLTP, "symbol": self.cfg.SYMBOL, "position": ticket,
-               "sl": round(sl, info.digits), "tp": 0.0, "magic": self.magic}
+        req = {"action": self.mt5.TRADE_ACTION_SLTP, "symbol": self.cfg.SYMBOL, "position": pos["ticket"],
+               "sl": round(sl, info.digits), "tp": pos["raw"].tp, "magic": magic}
         res = self.mt5.order_send(req)
         ok = res is not None and res.retcode == self.mt5.TRADE_RETCODE_DONE
-        log.info("SL %s -> %.3f: %s", ticket, sl, "OK" if ok else f"{getattr(res, 'retcode', None)}")
+        log.info("SL %s -> %.3f: %s", pos["ticket"], sl, "OK" if ok else f"{getattr(res, 'retcode', None)}")
         return ok
 
     def step(self):
         now = self.conn.forming_bar_time()
         if self.done == now:
             return
-        df = load_history(self.conn.history(30, timeframe="H1"))
-        if df.index[-1] + pd.Timedelta(hours=1) != now:
-            log.warning("last closed bar %s, forming %s - waiting for data", df.index[-1], now)
+        closed = load_history(self.conn.history(30, timeframe="H1"))
+        latest = self.conn.closed_bars(1, "H1").index[-1]
+        if closed.index[-1] != latest:
+            log.warning("history ends %s but MT5 has closed bar %s - waiting for data", closed.index[-1], latest)
             return
-        self.brain = (self.brain or Brain(self.cand)).prepare(df)
-        acts = self.brain.decide(now, self.positions())
+        last = closed.iloc[[-1]].copy(); last.index = pd.DatetimeIndex([now])
+        last[["open", "high", "low"]] = last.close.values[0]          # placeholder: only its time is used
+        df = pd.concat([closed, last])
         tick = self.conn.tick(); spread = (tick.ask - tick.bid) / self.conn.pip_size()
-        for a in acts:
-            log.info("action %s", a)
-            if not self.orders:
-                continue
-            if a[0] == "close":
-                p = next(x for x in self.positions() if x["ticket"] == a[1])
-                self.conn.close(p["raw"], "brk-weekend")
-            elif a[0] == "sl":
-                self.modify_sl(a[1], a[2])
-            elif a[0] == "open":
-                if spread > self.max_spread:
-                    log.warning("spread %.1f pip > %.1f - entry skipped", spread, self.max_spread); continue
-                eq = self.conn.account().equity
-                vol = self.conn.volume_for_risk(a[2], eq * self.risk)
-                if vol <= 0:
-                    log.warning("volume 0 (risk too small for min lot) - entry skipped"); continue
-                self.conn.cfg.MAGIC_NUMBER = self.magic          # connector stamps orders with cfg.MAGIC_NUMBER
-                self.conn.open("buy" if a[1] > 0 else "sell", vol, a[2], 0.0, "brk")
+        for brain, w, magic in self.members:
+            brain.prepare(df)
+            pos = self.positions(magic)
+            for a in brain.decide(len(df) - 1, pos):
+                log.info("[%s] action %s", brain.cand["name"], a)
+                if not self.orders:
+                    continue
+                if a[0] == "close":
+                    self.conn.close(next(p for p in pos if p["ticket"] == a[1])["raw"], "brk-exit")
+                elif a[0] == "sl":
+                    self.modify_sl(next(p for p in pos if p["ticket"] == a[1]), a[2], magic)
+                elif a[0] == "open":
+                    if spread > self.max_spread:
+                        log.warning("spread %.1f pip > %.1f - entry skipped", spread, self.max_spread); continue
+                    vol = self.conn.volume_for_risk(a[2], self.conn.account().equity * self.risk * w)
+                    if vol <= 0:
+                        log.warning("volume 0 (risk below min lot) - entry skipped"); continue
+                    self.conn.cfg.MAGIC_NUMBER = magic                # connector stamps cfg.MAGIC_NUMBER
+                    self.conn.open("buy" if a[1] > 0 else "sell", vol, a[2], a[3], "brk")
         self.done = now
 
     def run(self):
         if self.orders and not self.conn.is_demo() and os.getenv("BRK_ALLOW_REAL", "false").lower() != "true":
             raise SystemExit("Real account: set BRK_ALLOW_REAL=true only after a demo period.")
-        log.info("breakout bot %s, orders %s, risk %.2f %%", self.cfg.SYMBOL, self.orders, self.risk * 100)
+        log.info("bot %s on %s, orders %s, risk %.2f %%", self.cand["name"], self.cfg.SYMBOL, self.orders,
+                 self.risk * 100)
         while True:
             try:
                 if self.conn.ensure_connected():

@@ -9,7 +9,19 @@ def load(path):
     return json.loads(open(path, encoding="utf-8").read())
 
 
+def needs_features(cand):
+    return bool(cand.get("meta")) or any(needs_features(m) for m in cand.get("members", []))
+
+
 def build_trades(cand, df, seed=0, delay=0, cost_mult=1.0, extra_cost=0.0, F=None, params=None):
+    if cand.get("members"):                       # portfolio: weighted sum of independent member strategies
+        parts = []
+        for m, w in zip(cand["members"], cand["weights"]):
+            t = build_trades(m, df, seed, delay, cost_mult, extra_cost, F)
+            t = t.assign(net_pips=t.net_pips * w, gross_pips=t.gross_pips * w, cost_pips=t.cost_pips * w,
+                         member=m["name"])
+            parts.append(t)
+        return pd.concat(parts).sort_values("entry_time").reset_index(drop=True)
     spec = S.FAMILIES[cand["family"]](df, params or cand["params"])
     spec.update(delay=delay, cost_mult=cost_mult, extra_cost=extra_cost)
     m = cand.get("meta")

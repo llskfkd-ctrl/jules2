@@ -4,7 +4,7 @@ import sys; sys.path.insert(0, "research")
 import pandas as pd, numpy as np, experiment as X, candidate as K, metrics as M, common as C, meta as MT
 name = sys.argv[1]
 c = K.load(f"research/candidates/{name}.json")
-df = X.dev_data(); F = MT.feature_matrix(df) if c.get("meta") else None
+df = X.dev_data(); F = MT.feature_matrix(df) if K.needs_features(c) else None
 tr = K.build_trades(c, df, F=F)
 tr = tr[(tr.entry_time >= "2017-01-01")].copy()
 for tf, mins in (("M5", (5, 10, 15, 30)), ("M15", (15, 30, 45))):

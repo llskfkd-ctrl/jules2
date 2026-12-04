@@ -53,10 +53,11 @@ def run(baselines):
     res = dict(frozen=rec, test_period=[t0, t1], candidates={}, baselines={})
     for name, c in rec["candidates"].items():
         cand = c["content"]
-        seeds = TEST_SEEDS if cand.get("meta") and cand["meta"]["kind"] != "logit" else (TEST_SEEDS[0],)
+        stoch = [m for m in [cand] + cand.get("members", []) if m.get("meta") and m["meta"]["kind"] != "logit"]
+        seeds = TEST_SEEDS if stoch else (TEST_SEEDS[0],)
         per_seed = {}
         for s in seeds:
-            tr = K.build_trades(cand, df, seed=s, F=F if cand.get("meta") else None)
+            tr = K.build_trades(cand, df, seed=s, F=F)
             per_seed[s] = tr
         tr = per_seed[seeds[0]]
         tr.to_csv(C.RES / f"final_trades_{cand['name']}.csv", index=False)
@@ -66,7 +67,7 @@ def run(baselines):
         st = {}
         for lab, kw in (("cost x1.5", dict(cost_mult=1.5)), ("cost x2", dict(cost_mult=2.0)),
                         ("cost +1pip", dict(extra_cost=1.0)), ("delay 1 bar", dict(delay=1))):
-            st[lab] = M.summarize(K.build_trades(cand, df, seed=seeds[0], F=F if cand.get("meta") else None, **kw),
+            st[lab] = M.summarize(K.build_trades(cand, df, seed=seeds[0], F=F, **kw),
                                   t0, t1)
         out["stress"] = st
         tt = tr[tr.entry_time >= t0]
