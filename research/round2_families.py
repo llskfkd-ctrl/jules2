@@ -120,6 +120,6 @@ if __name__ == "__main__":
         res[sym], T = run_pair(sym, syn)
         if sym == "EURJPY" and not syn:
             for n, t in T.items():
-                t.to_csv(C.RES / "round2_families" / f"{n}.csv", index=False) if (C.RES / "round2_families").mkdir(
+                t.to_csv(C.RES / "round2_families" / f"{n}.csv.gz", index=False) if (C.RES / "round2_families").mkdir(
                     exist_ok=True) is None else None
     C.save_json(C.RES / ("round2_families_synthetic.json" if syn else "round2_families.json"), res)

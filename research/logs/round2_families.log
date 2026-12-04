@@ -1,0 +1,134 @@
+
+######## EURJPY  (spread floor 0.6 pip)
+== 2012-2026
+                           trades  net_pips    pf  sharpe   max_dd  t_stat  pos_months  avg_cost
+select top1                 531.0    632.50  1.11    0.17   910.40    0.67        0.51      1.84
+select top3                1861.0    184.05  1.02    0.08   894.32    0.31        0.44      1.66
+all configs equal weight  46347.0  -3343.36  0.92   -0.98  3626.70   -6.31        0.38      1.75
+== 2012-2019
+                           trades  net_pips    pf  sharpe   max_dd  t_stat  pos_months  avg_cost
+select top1                 274.0    156.30  1.06    0.08   698.00    0.22        0.49      1.69
+select top3                1200.0   -123.88  0.98   -0.08   894.32   -0.24        0.42      1.59
+all configs equal weight  24843.0  -1086.88  0.95   -0.61  1356.77   -2.88        0.47      1.65
+== 2020-2026
+                           trades  net_pips    pf  sharpe   max_dd  t_stat  pos_months  avg_cost
+select top1                 257.0    476.20  1.15    0.29   518.80    0.77        0.52      2.01
+select top3                 661.0    307.93  1.13    0.35   270.67    0.97        0.48      1.78
+all configs equal weight  21504.0  -2256.48  0.88   -1.39  2434.81   -6.06        0.29      1.86
+== 2024-2026
+                          trades  net_pips    pf  sharpe   max_dd  t_stat  pos_months  avg_cost
+select top1                209.0    520.60  1.20    0.50   486.10    0.88        0.50      2.12
+select top3                279.0    213.33  1.20    0.55   168.13    1.02        0.44      2.13
+all configs equal weight  9057.0  -1576.40  0.82   -2.13  1641.36   -6.34        0.17      2.27
+criterion met: {'select top1': False, 'select top3': False}
+MC select top1: P(loss) 27.7%, Sharpe p5 -0.30
+MC select top3: P(loss) 42.5%, Sharpe p5 -0.38
+MC all configs equal weight: P(loss) 100.0%, Sharpe p5 -1.38
+== every configuration 2012-2026 (information only, not used to choose)
+                             trades  net_pips    pf  sharpe    max_dd  t_stat  pos_months  avg_cost
+b01_gotobi_long_7            1068.0   1411.50  1.17    0.45   1088.60    1.75        0.58      2.28
+b05_gotobi_fade_15           1068.0   1786.60  1.16    0.35    840.10    1.39        0.51      1.70
+b17_monthend_fix_18           179.0    297.90  1.25    0.28    239.70    1.12        0.53      1.71
+b18_monthend_fix_20           179.0    342.80  1.25    0.27    220.20    1.06        0.52      1.73
+b14_imom_k10_m025            1464.0    817.10  1.02    0.08   2018.70    0.33        0.52      1.73
+b04_gotobi_fade_12           1068.0   -338.80  0.96   -0.09   1108.90   -0.37        0.44      1.76
+b15_imom_k14_m025            2067.0  -1352.10  0.96   -0.15   2692.10   -0.61        0.47      1.71
+b11_imom_k10                 3852.0  -3405.45  0.96   -0.23   4400.95   -0.89        0.45      1.71
+b08_europe_short_8_17        3870.0  -4819.40  0.94   -0.34   6848.50   -1.33        0.43      1.75
+b02_gotobi_long_8            1068.0  -1162.20  0.86   -0.43   1301.80   -1.68        0.48      1.80
+b09_europe_short_8_12        3871.0  -4431.80  0.92   -0.47   5739.95   -1.84        0.41      1.68
+b16_imom_k17_m025            2349.0  -3063.00  0.90   -0.47   3447.90   -1.86        0.47      1.70
+b12_imom_k14                 3854.0  -6141.75  0.91   -0.53   7706.75   -2.07        0.44      1.71
+b10_tokyo_long_europe_short  7736.0 -13919.50  0.90   -0.83  15044.90   -3.26        0.43      1.76
+b13_imom_k17                 3855.0  -7335.05  0.85   -0.91   7911.75   -3.56        0.42      1.71
+b06_tokyo_long_9_15          3866.0  -9100.10  0.82   -1.02   9250.30   -4.02        0.37      1.77
+b03_gotobi_long_9            1068.0  -2332.00  0.70   -1.06   2438.70   -4.20        0.38      1.78
+b07_tokyo_long_9_12          3865.0  -7435.20  0.81   -1.08   7496.30   -4.23        0.35      1.77
+hindsight best b01_gotobi_long_7: DSR (N=18) 0.036
+top1 per year: {2012: 'b17_monthend_fix_18', 2013: 'b17_monthend_fix_18', 2014: 'b17_monthend_fix_18', 2015: 'b18_monthend_fix_20', 2016: 'b05_gotobi_fade_15', 2017: 'b05_gotobi_fade_15', 2018: 'b05_gotobi_fade_15', 2019: 'b17_monthend_fix_18', 2020: 'b17_monthend_fix_18', 2021: 'b17_monthend_fix_18', 2022: 'b17_monthend_fix_18', 2023: 'b17_monthend_fix_18', 2024: 'b05_gotobi_fade_15', 2025: 'b05_gotobi_fade_15', 2026: 'b05_gotobi_fade_15'}
+
+######## USDJPY  (spread floor 0.6 pip)
+== 2012-2023
+                           trades  net_pips    pf  sharpe   max_dd  t_stat  pos_months  avg_cost
+select top1                 840.0   1407.00  1.21    0.45   523.40    1.56        0.54       1.5
+select top3                2339.0    537.80  1.10    0.35   275.53    1.41        0.54       1.5
+all configs equal weight  36231.0  -2573.52  0.89   -1.22  2666.01   -6.85        0.36       1.5
+== 2012-2019
+                           trades  net_pips    pf  sharpe   max_dd  t_stat  pos_months  avg_cost
+select top1                 576.0    868.50  1.19    0.45   434.20    1.31        0.52       1.5
+select top3                1547.0    165.73  1.05    0.19   259.37    0.58        0.53       1.5
+all configs equal weight  24833.0  -1901.53  0.88   -1.45  1921.67   -6.85        0.35       1.5
+== 2020-2023
+                           trades  net_pips    pf  sharpe  max_dd  t_stat  pos_months  avg_cost
+select top1                 264.0    538.50  1.25    0.45  523.40    0.88        0.57       1.5
+select top3                 792.0    372.07  1.21    0.62  275.53    1.48        0.57       1.5
+all configs equal weight  11398.0   -671.99  0.92   -0.86  905.72   -2.65        0.36       1.5
+criterion met: {'select top1': False, 'select top3': False}
+MC select top1: P(loss) 5.5%, Sharpe p5 -0.01
+MC select top3: P(loss) 10.2%, Sharpe p5 -0.12
+MC all configs equal weight: P(loss) 100.0%, Sharpe p5 -1.64
+== every configuration 2012-2023 (information only, not used to choose)
+                             trades  net_pips    pf  sharpe    max_dd  t_stat  pos_months  avg_cost
+b05_gotobi_fade_15            840.0   1407.00  1.21    0.45    523.40    1.56        0.54       1.5
+b14_imom_k10_m025            1181.0   2002.60  1.10    0.33   1110.30    1.16        0.54       1.5
+b01_gotobi_long_7             838.0    606.80  1.11    0.31    602.80    1.07        0.54       1.5
+b11_imom_k10                 3024.0   1419.35  1.03    0.15   2141.80    0.54        0.54       1.5
+b04_gotobi_fade_12            840.0    153.50  1.03    0.08    298.10    0.26        0.54       1.5
+b15_imom_k14_m025            1516.0    149.30  1.01    0.03   1394.30    0.09        0.52       1.5
+b18_monthend_fix_20           140.0   -109.30  0.90   -0.11    327.80   -0.38        0.37       1.5
+b17_monthend_fix_18           140.0   -146.60  0.84   -0.21    192.00   -0.72        0.41       1.5
+b02_gotobi_long_8             840.0   -482.10  0.91   -0.27    724.60   -0.95        0.46       1.5
+b12_imom_k14                 3021.0  -2883.80  0.93   -0.36   3562.30   -1.26        0.43       1.5
+b16_imom_k17_m025            1797.0  -2281.30  0.88   -0.54   2851.30   -1.88        0.36       1.5
+b03_gotobi_long_9             840.0   -839.70  0.83   -0.55    991.20   -1.93        0.40       1.5
+b13_imom_k17                 3025.0  -2957.50  0.90   -0.56   4122.10   -1.95        0.39       1.5
+b08_europe_short_8_17        3028.0  -6968.65  0.86   -0.79   7130.45   -2.75        0.35       1.5
+b09_europe_short_8_12        3028.0  -5575.85  0.80   -1.17   5645.75   -4.07        0.32       1.5
+b06_tokyo_long_9_15          3035.0  -7798.50  0.77   -1.33   8532.00   -4.63        0.32       1.5
+b10_tokyo_long_europe_short  6063.0 -14767.15  0.83   -1.43  14892.65   -4.86        0.33       1.5
+b07_tokyo_long_9_12          3035.0  -7251.50  0.74   -1.62   7512.20   -5.61        0.29       1.5
+hindsight best b05_gotobi_fade_15: DSR (N=18) 0.003
+top1 per year: {2012: 'b05_gotobi_fade_15', 2013: 'b05_gotobi_fade_15', 2014: 'b05_gotobi_fade_15', 2015: 'b05_gotobi_fade_15', 2016: 'b05_gotobi_fade_15', 2017: 'b05_gotobi_fade_15', 2018: 'b05_gotobi_fade_15', 2019: 'b05_gotobi_fade_15', 2020: 'b05_gotobi_fade_15', 2021: 'b05_gotobi_fade_15', 2022: 'b05_gotobi_fade_15', 2023: 'b05_gotobi_fade_15'}
+
+######## GBPJPY  (spread floor 1.5 pip)
+== 2012-2023
+                           trades  net_pips    pf  sharpe   max_dd  t_stat  pos_months  avg_cost
+select top1                 840.0   1511.90  1.14    0.25  1299.70    0.86        0.46       2.4
+select top3                2073.0   -219.65  0.98   -0.06   999.12   -0.21        0.46       2.4
+all configs equal weight  36206.0  -4209.98  0.90   -1.19  4473.39   -6.64        0.34       2.4
+== 2012-2019
+                           trades  net_pips    pf  sharpe   max_dd  t_stat  pos_months  avg_cost
+select top1                 576.0   1045.80  1.14    0.23  1062.50    0.66        0.47       2.4
+select top3                1501.0   -394.58  0.96   -0.13   878.95   -0.40        0.44       2.4
+all configs equal weight  24771.0  -3222.89  0.89   -1.33  3501.13   -6.07        0.31       2.4
+== 2020-2023
+                           trades  net_pips    pf  sharpe   max_dd  t_stat  pos_months  avg_cost
+select top1                 264.0    466.10  1.15    0.30   432.30    0.59        0.45       2.4
+select top3                 572.0    174.93  1.09    0.27   243.40    0.59        0.52       2.4
+all configs equal weight  11435.0   -987.08  0.92   -0.88  1314.28   -2.85        0.39       2.4
+criterion met: {'select top1': False, 'select top3': False}
+MC select top1: P(loss) 21.1%, Sharpe p5 -0.31
+MC select top3: P(loss) 59.2%, Sharpe p5 -0.62
+MC all configs equal weight: P(loss) 100.0%, Sharpe p5 -1.67
+== every configuration 2012-2023 (information only, not used to choose)
+                             trades  net_pips    pf  sharpe   max_dd  t_stat  pos_months  avg_cost
+b01_gotobi_long_7             839.0    1706.6  1.23    0.47   1142.3    1.62        0.59       2.4
+b05_gotobi_fade_15            840.0    1511.9  1.14    0.25   1299.7    0.86        0.46       2.4
+b15_imom_k14_m025            1590.0    1235.4  1.03    0.14   1975.4    0.48        0.51       2.4
+b17_monthend_fix_18           140.0     114.4  1.08    0.10    406.3    0.36        0.51       2.4
+b18_monthend_fix_20           140.0     141.3  1.09    0.10    465.9    0.35        0.50       2.4
+b04_gotobi_fade_12            840.0     157.3  1.02    0.03    998.5    0.10        0.44       2.4
+b14_imom_k10_m025            1059.0    -968.5  0.97   -0.10   2932.7   -0.34        0.47       2.4
+b02_gotobi_long_8             840.0    -395.9  0.95   -0.13   1188.4   -0.46        0.49       2.4
+b12_imom_k14                 3026.0   -2523.4  0.96   -0.21   6204.4   -0.74        0.46       2.4
+b08_europe_short_8_17        3029.0   -7306.6  0.92   -0.48   8101.0   -1.68        0.44       2.4
+b09_europe_short_8_12        3029.0   -5702.6  0.91   -0.58   6496.5   -2.00        0.42       2.4
+b03_gotobi_long_9             840.0   -1314.0  0.80   -0.65   1630.7   -2.26        0.44       2.4
+b11_imom_k10                 3022.0  -10381.8  0.89   -0.66  12131.5   -2.31        0.39       2.4
+b16_imom_k17_m025            1810.0   -5119.9  0.84   -0.74   6528.0   -2.58        0.40       2.4
+b13_imom_k17                 3025.0   -7823.5  0.85   -0.93   8468.8   -3.22        0.38       2.4
+b10_tokyo_long_europe_short  6065.0  -18032.6  0.87   -1.02  18561.4   -3.54        0.39       2.4
+b06_tokyo_long_9_15          3036.0  -10726.0  0.78   -1.16  11421.2   -4.04        0.35       2.4
+b07_tokyo_long_9_12          3036.0  -10351.7  0.74   -1.30  10690.1   -4.50        0.31       2.4
+hindsight best b01_gotobi_long_7: DSR (N=18) 0.086
+top1 per year: {2012: 'b05_gotobi_fade_15', 2013: 'b05_gotobi_fade_15', 2014: 'b05_gotobi_fade_15', 2015: 'b05_gotobi_fade_15', 2016: 'b05_gotobi_fade_15', 2017: 'b05_gotobi_fade_15', 2018: 'b05_gotobi_fade_15', 2019: 'b05_gotobi_fade_15', 2020: 'b05_gotobi_fade_15', 2021: 'b05_gotobi_fade_15', 2022: 'b05_gotobi_fade_15', 2023: 'b05_gotobi_fade_15'}
