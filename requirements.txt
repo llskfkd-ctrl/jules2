@@ -1,0 +1,6 @@
+numpy
+pandas
+scikit-learn
+lightgbm
+python-dotenv
+MetaTrader5; sys_platform == "win32"
