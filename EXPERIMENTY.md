@@ -165,3 +165,40 @@ kapitálu na konci mesiaca, „month-end rebalancing“).
 Pri pôvodnom nastavení (bez filtrov) 5 dní: 11 988 → 14 498 pipov, prepad 4 023 → 2 916.
 V bote je to voliteľné `SKIP_MONTH_END_DAYS` (predvolene 0). Lepšia cesta (skúša sa): dať meta modelom kalendárne
 indikátory, aby sa obchody na konci mesiaca naučili filtrovať samy.
+
+## Dá sa koniec mesiaca naučiť modelom? (namiesto pevného pravidla)
+| prístup | pipy min | prepad | stratové roky |
+|---|---|---|---|
+| V1 | 22 734 | 2 902 | 0 |
+| meta modely (sw5/lw5) + kalendárne indikátory (prac. dni do konca, deň, pohyb od začiatku mesiaca/týždňa/štvrťroka, minulý mesiac) | ~16 900 (seed 0) | 4 931 | 2 |
+| meta-labeling na signáloch bota (ciel = zisk obchodu), bez kalendára, vyradiť spodných 20–50 % | 17 483 – 20 178 | 2 600–3 030 | 1 |
+| meta-labeling na signáloch bota s kalendárom | 18 180 – 21 718 | 2 360–2 740 | 0–1 |
+| **walk-forward kalendárny model**: pre rok Y z obchodov rokov < Y spočíta priemer podľa počtu prac. dní do konca mesiaca, stratové dni v roku Y vynechá | **24 163** | **2 269** | 0 |
+| to isté pre deň v týždni | 24 098 | 2 840 | 0 |
+| to isté pre hodinu vstupu (kontrola) | 20 691 | 2 565 | 0 |
+- ML modely koniec mesiaca nerozpoznajú (indikátory kalendára ich skôr zmätú – preučenie). Walk-forward kalendárny
+  model, ktorý vidí iba minulé roky, sa naučí vynechávať posledné ~3–5 pracovných dní mesiaca a funguje aj bez
+  pohľadu do budúcnosti. Rovnaký postup pre hodinu nepomáha → efekt konca mesiaca nie je náhoda z výberu.
+- Preto ostáva v bote jednoduché `SKIP_MONTH_END_DAYS=5` (to, čo sa walk-forward model naučí).
+
+## Model „zober zisk“ (výstup iba keď je obchod v zisku ≥ 0,5 ATR a model čaká návrat ceny)
+| prah P | pipy min (seedy 0,1) | výstupov | priemer výstupu |
+|---|---|---|---|
+| držať | 22 734 | 0 | – |
+| 0,55 / 0,6 / 0,65 / 0,7 | 13 936 / 17 608 / 20 589 / 22 255 | 3 750 – 1 140 | +14 až +16 pip |
+| 0,75 / **0,8** / 0,85 / 0,9 | 23 677 / **24 031** / 23 736 / 22 712 | 690 / 405 / 220 / 66 | +17 až +25 pip |
+Pri veľmi vysokej istote (0,75–0,85) mierne zlepšenie (+4 až +6 %), pri nižšej horšie. Malý efekt, do bota zatiaľ nie.
+
+## Veľkosť podľa istoty – kauzálny prah (ako v live)
+Prah = tretinový kvantil súčtu istoty na sviečkach so signálom za posledné okno signálov (1500 h); istota modelu =
+percentil jeho odchýlky od mediánu za rovnaké okno. Dolná tretina 0,5× lot: pipy (pri rovnakej priemernej veľkosti)
+22 734 → 24 486, pomer zisk/prepad 7,8 → 8,9, bez stratového roka. V bote: `CONF_LOW_LOT=0.5`.
+
+## Kombinácia cez kód bota (engine.simulate + bias.confidence_low), seedy 0–2, náklad 0,5 pip
+| variant | pipy min | priemer | prepad max | pomer | najslabší rok (min) |
+|---|---|---|---|---|---|
+| V1 | 22 734 | 24 338 | 2 902 | 7,8 | +283 (2026) |
+| V1 + istota 0,5× | 24 836 | 26 342 | 2 955 | 8,4 | +405 |
+| V1 + koniec mesiaca 5 | 27 657 | 29 000 | 2 333 | 11,9 | +700 |
+| **V1 + koniec mesiaca 5 + istota 0,5×** | **30 310** | **31 395** | **2 206** | **13,7** | **+788** |
+Pipy pri istote sú vážené lotom a normalizované na rovnakú priemernú veľkosť pozície.
