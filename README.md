@@ -171,6 +171,23 @@ Pozeraj aj blok "IBA OD 2022-01-01". Ladenie nastaveni, kym brana prejde, jej vy
 Odskusane su iba H1 a M15. Ine pouzivaju predvolbu H1 bez akehokolvek overenia.
 D1 pri predvolenych nastaveniach nema dost treningovych dat (treba MIN_TRAIN_ROWS a TRAIN_YEARS upravit).
 
+## Vyskum 12/2026 a novy breakout bot (research/, breakout_bot.py)
+Novy, jednoduchsi system vedla povodneho bota (povodne subory su nezmenene). Podrobnosti, vsetky
+vysledky a slabiny: `research/REPORT.md`.
+ - delenie dat: vyvoj 2008-2021, validacia 2022-2023, finalny test 2024-01..2026-12 spusteny raz po zmrazeni
+ - naklady: spread min. 0.6 pip + provizia 0.6 + sklz 0.3 + swapy (rovnake aj pre povodneho bota)
+ - strategia E (odporucana na demo): 1/2 H1 breakout 240 sviecok s ML filtrom (logisticka regresia,
+   pretrenovana kazdy januar) + 1/2 breakout tokijskeho rozpatia (vstup 11-15 h, koniec do 22 h)
+
+    python breakout_bot.py backtest      test na data/EURJPY_H1.csv (+ data/EURJPY_H1_pre2016.csv)
+    python breakout_bot.py signal        aktualny signal, nic neobchoduje
+    python breakout_bot.py live          live (prikazy iba s BRK_LIVE_ORDERS=true; realny ucet iba s BRK_ALLOW_REAL=true)
+
+Nastavenia (.env): BRK_RISK_PCT=0.5 (riziko na obchod v % kapitalu, kazda polovica 0.25), BRK_MAGIC=28112027,
+BRK_MAX_SPREAD_PIPS=3. Vstup hned po zatvoreni H1 sviecky: oneskorenie o celu hodinu vysledok znici.
+Filter potrebuje historiu od 2008: je pribalena v research/data/EURJPY_H1_pre2016.csv.gz (verejne data, cas servera).
+Testy: `python -m pytest -q tests research/tests`.
+
 ## Co je overene
 Logika bola testovana na falosnom (simulovanom) MT5, NIE na skutocnom terminali.
 Prilozene vysledky (example_results) su z verejnych dat, nie od tvojho brokera.

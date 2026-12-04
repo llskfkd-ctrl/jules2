@@ -2,6 +2,7 @@
 
   python research/final_oos.py freeze <candidate.json> [...]   # hash candidates + research code -> frozen/FROZEN.json
   python research/final_oos.py run [--baseline tag ...]         # runs ONCE; refuses if anything changed since freeze
+  python research/final_oos.py baseline <tag ...>               # add original-bot baselines later (no candidate re-run)
 
 The run uses the full data (the only script that does), different random seeds (100+) for stochastic parts,
 the same cost model, and reports test metrics, cost / delay stress, Monte Carlo and the original bot baseline.
@@ -42,6 +43,31 @@ def check():
     return rec
 
 
+def baseline_block(tag, t0, t1, rg):
+    """Original bot (fixed trade list from run_original.py, not tuned here) on the test period."""
+    tr = pd.read_csv(C.RES / f"orig_{tag}" / "trades.csv", parse_dates=["entry_time", "exit_time"])
+    t = tr[tr.entry_time >= t0]
+    out = {"test": M.summarize(tr, t0, t1, regimes=rg),
+           "mc_trades": R.mc_trades(t.net_pips.values), "mc_blocks": R.mc_blocks(M.daily_pnl(t, t0, t1))}
+    trl = tr.copy(); trl["net_pips"] = trl.net_pips * trl.lot_mult
+    out["test_lot_weighted"] = M.summarize(trl, t0, t1)
+    t2 = tr.copy(); t2["net_pips"] = t2.net_pips - 1.0
+    out["cost +1pip"] = M.summarize(t2, t0, t1)
+    return out
+
+
+def add_baselines(tags):
+    """Append original-bot baselines that finished after the single candidate run (candidates are not re-run)."""
+    res = json.loads(OUT.read_text(encoding="utf-8"))
+    df = C.h1_extended()
+    t0, t1 = res["test_period"]
+    rg = M.regime_series(K.S.daily(df).close)
+    for tag in tags:
+        res["baselines"][tag] = baseline_block(tag, t0, t1, rg)
+    C.save_json(OUT, res)
+    print("added baselines:", tags)
+
+
 def run(baselines):
     if OUT.exists() and "--force" not in sys.argv:
         raise SystemExit(f"{OUT} exists: the final test was already run. Not running it again.")
@@ -75,16 +101,7 @@ def run(baselines):
         out["mc_blocks"] = R.mc_blocks(M.daily_pnl(tt, t0, t1))
         res["candidates"][cand["name"]] = out
     for tag in baselines:
-        tr = pd.read_csv(C.RES / f"orig_{tag}" / "trades.csv", parse_dates=["entry_time", "exit_time"])
-        t = tr[tr.entry_time >= t0]
-        out = {"test": M.summarize(tr, t0, t1, regimes=rg),
-               "mc_trades": R.mc_trades(t.net_pips.values), "mc_blocks": R.mc_blocks(M.daily_pnl(t, t0, t1))}
-        trl = tr.copy(); trl["net_pips"] = trl.net_pips * trl.lot_mult
-        out["test_lot_weighted"] = M.summarize(trl, t0, t1)
-        for lab, extra in (("cost +1pip", 1.0),):
-            t2 = tr.copy(); t2["net_pips"] = t2.net_pips - extra
-            out[lab] = M.summarize(t2, t0, t1)
-        res["baselines"][tag] = out
+        res["baselines"][tag] = baseline_block(tag, t0, t1, rg)
     C.save_json(OUT, res)
     rows = {f"{k}": v["test"] for k, v in res["candidates"].items()}
     rows.update({f"orig {k}": v["test"] for k, v in res["baselines"].items()})
@@ -98,3 +115,5 @@ if __name__ == "__main__":
     elif sys.argv[1] == "run":
         b = sys.argv[sys.argv.index("--baseline") + 1:] if "--baseline" in sys.argv else []
         run([x for x in b if not x.startswith("--")])
+    elif sys.argv[1] == "baseline":
+        add_baselines(sys.argv[2:])

@@ -129,6 +129,8 @@ def load_history(df_broker):
     """Broker H1 bars, prefixed with data/EURJPY_H1_pre2016.csv (public feed, server time) if present -
     the research backtest trained the filter on 2007+ history."""
     pre = C.DATA / "EURJPY_H1_pre2016.csv"
+    if not pre.exists():                                  # compressed copy shipped with the repository
+        pre = C.ROOT / "research" / "data" / "EURJPY_H1_pre2016.csv.gz"
     if pre.exists():
         p = pd.read_csv(pre, parse_dates=["time"]).set_index("time")
         p = p[p.index < df_broker.index[0]]

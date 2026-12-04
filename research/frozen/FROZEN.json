@@ -1,0 +1,162 @@
+{
+ "time": "2026-12-04T18:17:04.027820",
+ "git": "f0bbfda",
+ "candidates": {
+  "A_breakout.json": {
+   "path": "research/candidates/A_breakout.json",
+   "sha": "00cb81ffe06b10a37cdc73134cb3fb3dc6f1ca8278d604de5b155c17d4c4aa4d",
+   "content": {
+    "name": "A_breakout",
+    "family": "breakout",
+    "params": {
+     "N": 240,
+     "sl": 1.0,
+     "trail": 4.0
+    },
+    "meta": null,
+    "sizing": {
+     "mode": "fixed_risk",
+     "risk_pct": 0.5
+    }
+   }
+  },
+  "B_breakout_meta_logit.json": {
+   "path": "research/candidates/B_breakout_meta_logit.json",
+   "sha": "dee331042f5b5cda4d772ec6606fac75a353b857caf4d5c0f4036212e4342e50",
+   "content": {
+    "name": "B_breakout_meta_logit",
+    "family": "breakout",
+    "params": {
+     "N": 240,
+     "sl": 1.0,
+     "trail": 4.0
+    },
+    "meta": {
+     "kind": "logit",
+     "q": 0.5,
+     "seeds": 1,
+     "min_trades": 250,
+     "first_year": 2012
+    },
+    "sizing": {
+     "mode": "fixed_risk",
+     "risk_pct": 0.5
+    }
+   }
+  },
+  "C_breakout_meta_lgbm.json": {
+   "path": "research/candidates/C_breakout_meta_lgbm.json",
+   "sha": "23015ede3222bcc8e74a8d2ecda83fc724dff7b21865af9d39bf6bfe082cca73",
+   "content": {
+    "name": "C_breakout_meta_lgbm",
+    "family": "breakout",
+    "params": {
+     "N": 240,
+     "sl": 1.0,
+     "trail": 4.0
+    },
+    "meta": {
+     "kind": "lgbm",
+     "q": 0.5,
+     "seeds": 5,
+     "min_trades": 250,
+     "first_year": 2012
+    },
+    "sizing": {
+     "mode": "fixed_risk",
+     "risk_pct": 0.5
+    }
+   }
+  },
+  "D_asia_breakout.json": {
+   "path": "research/candidates/D_asia_breakout.json",
+   "sha": "e0e9bd604d86eadba8635c790c304677ec4e8386799248d512cf7949d7ce619a",
+   "content": {
+    "name": "D_asia_breakout",
+    "family": "asia_breakout",
+    "params": {
+     "start": 11,
+     "last_entry": 15,
+     "sl": 2.0,
+     "tp": 2.0,
+     "buffer": 0.5,
+     "rmin": 0.0,
+     "rmax": 2.0
+    },
+    "meta": null,
+    "sizing": {
+     "mode": "fixed_risk",
+     "risk_pct": 0.5
+    }
+   }
+  },
+  "E_portfolio_B_D.json": {
+   "path": "research/candidates/E_portfolio_B_D.json",
+   "sha": "d9374b124d510e559d154bd1381af7e1bf803a3808a8c8d654085c27fddba992",
+   "content": {
+    "name": "E_portfolio_B_D",
+    "members": [
+     {
+      "name": "B_breakout_meta_logit",
+      "family": "breakout",
+      "params": {
+       "N": 240,
+       "sl": 1.0,
+       "trail": 4.0
+      },
+      "meta": {
+       "kind": "logit",
+       "q": 0.5,
+       "seeds": 1,
+       "min_trades": 250,
+       "first_year": 2012
+      },
+      "sizing": {
+       "mode": "fixed_risk",
+       "risk_pct": 0.5
+      }
+     },
+     {
+      "name": "D_asia_breakout",
+      "family": "asia_breakout",
+      "params": {
+       "start": 11,
+       "last_entry": 15,
+       "sl": 2.0,
+       "tp": 2.0,
+       "buffer": 0.5,
+       "rmin": 0.0,
+       "rmax": 2.0
+      },
+      "meta": null,
+      "sizing": {
+       "mode": "fixed_risk",
+       "risk_pct": 0.5
+      }
+     }
+    ],
+    "weights": [
+     0.5,
+     0.5
+    ],
+    "sizing": {
+     "mode": "fixed_risk",
+     "risk_pct": 0.5,
+     "note": "weights already split it: each member risks 0.25 % of equity per trade"
+    }
+   }
+  }
+ },
+ "code": {
+  "common.py": "e24b1b0d35d0539a4eb4826eca4bedf0cc601ca8787a52318e4c0564f93e6107",
+  "bt.py": "a4a33c98ef4925bbadf047b2e142dc5c45562a302e018e03ad3ec7d7ec3c8f1c",
+  "strategies.py": "b2c51999beffef2aaf84a59b32b92c21d6e057b085922aca78f1169d90c778cc",
+  "meta.py": "6fdf4d07df4f891a812259bd98785caf925f164d81b0f69c69d29f7433eae0bc",
+  "candidate.py": "b0b2c28874d494131404b1fa3a6e5fcf97719f7e57cd74e92e0fad270b65ee02",
+  "metrics.py": "4ad184d2689f1a95dc7e238eb23c199d9bf5390ab3a57496795bf4ca783a519f",
+  "final_oos.py": "62823c37930034b889824283f2ecb74660ea40bc4b5b4e3e36b5ea199bf7d679"
+ },
+ "data": {
+  "EURJPY_H1.csv": "b3b0365af25c3b06701ff133e3929cc22f473c627f389276053881b51d5b5daa"
+ }
+}

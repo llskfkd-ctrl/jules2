@@ -1,7 +1,5 @@
 # EURJPY bot – quantitative research report (12/2026)
 
-_Draft: result sections are filled in after the final out-of-sample run._
-
 ## 0. Summary
 (filled after the final test)
 
@@ -59,3 +57,127 @@ Stress tests: costs ×1.5, ×2, +1 pip.
 | `research/final_oos.py` | freeze + single final test |
 | `research/run_original.py`, `eval_original.py` | original bot baseline (engine unchanged) |
 | `breakout_bot.py` | live/signal/backtest implementation of the final candidate (MT5) |
+
+## 5. The original bot (baseline)
+(filled in from `research/results/orig_*` – see section 9 for the test period)
+
+## 6. Approaches tested (development data only, 2008-2023)
+All numbers in this section: net of the cost model above, daily Sharpe (annualised, by exit day), pips per
+1 unit. "fit" = 2008-2021, "val" = 2022-2023. Every run is in `research/results/registry.jsonl.gz`
+(6 688 runs: params, seed, data hash, git revision, metrics per split).
+
+### 6.1 Strategy families with textbook parameters (`explore_families.py`, 70 configurations)
+| family | configs | best fit Sharpe | median fit Sharpe | median val Sharpe | share fit > 0 |
+|---|---|---|---|---|---|
+| Donchian / channel breakout (H1) | 24 | 0.32 | 0.02 | 0.20 | 50 % |
+| time-series momentum (daily z, H1 execution) | 8 | 0.34 | −0.12 | −0.44 | 25 % |
+| EMA cross | 6 | 0.22 | 0.08 | −0.52 | 67 % |
+| RSI mean reversion | 12 | −0.05 | −0.32 | −1.27 | 0 % |
+| Bollinger mean reversion | 8 | −0.54 | −0.77 | −0.97 | 0 % |
+| Tokyo-range breakout (default params) | 12 | −0.10 | −0.30 | 0.53 | 0 % |
+
+Short-horizon mean reversion loses after costs in every variant. Hour-of-day seasonality (`seasonality.py`) is
+weak: European hours drift down ≈ 2.4 pip/day (t ≈ −2.2), and hours 23-01 are a rollover bid/ask artefact,
+not a tradable edge. Daily z-score mean reversion (`zrev_daily`) is the mirror image of the breakout: it loses
+2008-2016 and wins 2017-2021.
+
+### 6.2 Parameter optimisation (random search, Optuna TPE, genetic algorithm – objective on FIT only)
+Objective = fit daily Sharpe − 0.5·max(0, share of losing years − 0.3); < 150 trades → rejected.
+Top-K per family → plateau test (30 random ±15 % perturbations of all parameters; robust if the median
+perturbed objective ≥ 0.6 × the original and ≥ 0.15).
+
+| family | runs | best fit obj | plateau-robust in top-K | best robust: fit → val Sharpe | verdict |
+|---|---|---|---|---|---|
+| EMA cross | 1 206 | 0.78 | 0 / 10 | – (spike; val of perturbed −0.5) | rejected |
+| TSMOM | 1 268 | 0.45 | 4 / 12 | 0.51 → 0.37 (perturbed val 0.19) | weak |
+| Donchian (wide space, N ≤ 720) | 2 886 | 0.58 | 20 / 20 | 0.58 → −0.04 | fit overfit, val ≈ 0 |
+| Tokyo-range breakout | 1 272 | 0.57 | 9 / 12 | 0.57 → 0.74 (perturbed val 0.57) | **kept (D)** |
+
+Lesson: a wider search raised the fit Sharpe of the breakout from ≈ 0.50 to 0.58 and dropped val to ≈ 0. The
+optimisers find in-sample structure that does not persist; the robust signal is the simple, coarse version.
+Walk-forward re-optimisation (`exp_wfo.py`: re-select the breakout parameters every year on the trailing
+data) was *worse* (Sharpe 0.11, 2014-2023) than one fixed parameter set (0.29), and 88 % of the coarse
+breakout grid (`exp_landscape.py`, `donchian_landscape.csv`) is profitable 2014-2023 → no need for frequent
+re-tuning, and it would add noise.
+
+### 6.3 The breakout signal (candidate A)
+Long when the H1 close makes a new 240-bar (≈ 10 trading days) closing high, short on a new low; initial stop
+1 × ATR(14), ATR trailing stop 4 × ATR, reverse on an opposite signal, flat over the weekend. Three
+parameters, chosen by fit Sharpe on a coarse grid, N = 240 partly also by val (disclosed).
+* positive every year 2008-2016, flat to negative 2017-2021 on **both** the broker and the public feed (so a
+  regime, not a data artefact), positive 2022. Volatility-regime and trend filters did not fix 2017-21.
+* timeframe check: the same rule on M15 / H1 / H4 behaves alike (no timeframe free lunch).
+
+### 6.4 ML meta-filter on the breakout (candidates B, C)
+Primary signals from A; a classifier predicts whether the trade will be profitable from 55 causal inputs
+(the original bot's `features.make_features` + daily trend z-scores + direction). Retrained every January on
+trades that **exited** before that date, threshold = median of the training predictions (trade only the better
+half), no model before 2012 (pass-through). Logistic regression (C = 0.05) vs LightGBM (5 seeds):
+
+| | train 2017-21 Sharpe | val 2022-23 Sharpe | val max DD (pips) |
+|---|---|---|---|
+| A (no filter) | −0.33 | 0.44 | 952 |
+| B logit | 0.28 | 1.07 | 374 |
+| C LightGBM (seeds 0-4) | 0.03 (seeds: 0.03-0.21) | 0.81 (0.81-0.90) | 470 |
+
+Sensitivity of B (`q` = traded share, `C` = regularisation): q 0.3/0.4/0.5/0.6/0.7 → train −0.07 / 0.04 / 0.28
+/ 0.14 / 0.13, val 0.97 / 1.02 / 1.07 / 0.69 / 0.70; C 0.005 / 0.05 / 0.5 → train 0.13 / 0.28 / 0.23, val 0.69 /
+1.07 / 1.14. Every setting beats the unfiltered signal in train and val; the size of the gain is noisy. The
+logistic model was chosen (equal fit, deterministic, simpler). Note the filter *lowers* train_ext 2008-16
+(0.75 → 0.59): in strong-trend years it removes winners too.
+
+### 6.5 Tokyo-range breakout (candidate D)
+Range = high/low of 03:00-10:59 server time; from 11:00 to 15:59 enter on a close beyond the range ± 0.5 × ATR
+buffer (first breakout per day, only if range/ATR(14) ≤ 2.0); stop 2 × range-ATR unit, target 2 × range,
+flat at 22:00. Positive in all three development splits (Sharpe 0.50 / 0.51 / 0.72), uncorrelated with B
+(daily correlation −0.01). Weak points: two parameters sit at the edge of the search box (start hour, rmax),
+it is sensitive to the start hour and the range filter, and it loses on GBPJPY.
+
+### 6.6 Portfolio (candidate E = ½ B + ½ D)
+Two uncorrelated sleeves at equal risk. The best development profile of everything tested (table 7).
+
+### 6.7 Other things tried and dropped
+* position sizing: fixed-fractional risk on the initial stop is slightly better than fixed lots in every split
+  (after fixing a bug where the recorded stop was the final trailing stop); no Kelly / martingale.
+* volatility-regime filter, trend-EMA filter, time-based exit on the breakout → no robust gain, removed.
+* combinations with the original bot's signals were not pursued (see 5: its cost of computation is high and its
+  development-period edge is not independent of its tuning history).
+
+## 7. Candidates on development data (`research/summary_dev.py`, pips, cost model included)
+| candidate | train_ext 08-16 Sharpe / PF | train 17-21 Sharpe / PF | val 22-23 Sharpe / PF | val max DD | trades/yr |
+|---|---|---|---|---|---|
+| A breakout | 0.75 / 1.42 | −0.33 / 0.86 | 0.44 / 1.20 | 952 | 63 |
+| B breakout + logit filter | 0.59 / 1.38 | 0.28 / 1.16 | 1.07 / 1.70 | 374 | 42 |
+| C breakout + LightGBM filter | 0.62 / 1.39 | 0.03 / 1.02 | 0.81 / 1.51 | 470 | 45 |
+| D Tokyo-range breakout | 0.50 / 1.27 | 0.51 / 1.27 | 0.72 / 1.45 | 235 | 28 |
+| **E = ½ B + ½ D** | **0.74 / 1.34** | **0.50 / 1.21** | **1.31 / 1.60** | **157** | 70 |
+
+Percent-of-equity view (each trade risks 0.5 % at its initial stop; E: 0.25 % per sleeve): E +36 % (2008-16),
++13 % (2017-21), +18 % (2022-23), max DD 5.7 % / 7.1 % / 2.8 %.
+
+## 8. Robustness (development data, `research/robust.py`, `results/robust_*.json`)
+| | A | B | C | D | **E** |
+|---|---|---|---|---|---|
+| fit Sharpe (2008-21) | 0.49 | 0.50 | 0.48 | 0.49 | **0.66** |
+| cost × 1.5 / × 2 | 0.41 / 0.33 | 0.46 / 0.40 | 0.47 / 0.38 | 0.41 / 0.33 | 0.59 / 0.50 |
+| cost + 1 pip | 0.39 | 0.44 | 0.45 | 0.39 | 0.56 |
+| entry 1 bar (1 h) late | 0.14 | 0.09 | 0.26 | 0.03 | 0.10 |
+| val Sharpe, cost × 2 | 0.28 | 1.04 | 0.81 | 0.58 | 1.20 |
+| MC block bootstrap fit: Sharpe p5 / P(loss) | 0.11 / 2.2 % | 0.10 / 2.0 % | 0.08 / 2.4 % | 0.08 / 2.7 % | **0.28 / 0.3 %** |
+| MC block bootstrap val: Sharpe p5 / P(loss) | −0.87 / 27 % | 0.07 / 4.2 % | −0.29 / 9.3 % | −0.30 / 11 % | **0.42 / 1.0 %** |
+| MC trades fit: max DD p95 (pips) | 2 124 | 1 830 | 1 983 | 1 118 | **910** |
+| positive years 2008-2023 | 11 / 16 | 12 / 16 | 12 / 16 | 10 / 16 | **14 / 16** |
+| 1-D parameter sweeps ×0.6-1.5: share fit > 0 / val > 0 | 100 % / 89 % | 100 % / 100 % | 100 % / 100 % | 92 % / 86 % | (members) |
+| EURJPY 2nd feed 2017-23 | −0.02 | 0.29 | 0.13 | 0.52 | **0.52** |
+| GBPJPY 2008-23 (+1 pip) | 0.35 | 0.42 | 0.43 | −0.24 | 0.25 |
+| USDJPY 2008-23 | 0.12 | 0.03 | 0.11 | 0.54 | 0.25 |
+
+Regimes (trailing 60-day D1 z-score) 2008-2023, E: bull 142 trades / +430 pips / PF 1.35, bear 148 / +1 371
+/ 1.79, sideways 832 / +1 889 / 1.25 – profitable in all three.
+
+Execution delay: a full 1-hour delay destroys most of the edge (all candidates), so the signal must be
+executed at the open of the next bar. Re-pricing entries on M5/M15 data (`exp_delay.py`) shows minute-level
+delays are harmless: E Sharpe 0.56-0.80 for 5-45 min delays; D alone 0.60 (5 min), 0.41 (15 min), 0.25
+(30 min); B is unaffected. The live bot acts within seconds of the bar close.
+
+ML seeds: B is deterministic (logistic regression); C varies by seed (fit 0.48-0.54, val 0.81-0.90).

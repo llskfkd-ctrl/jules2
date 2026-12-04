@@ -46,6 +46,7 @@
  ],
  "sizing": {
   "mode": "fixed_risk",
-  "risk_pct": 0.25
+  "risk_pct": 0.5,
+  "note": "weights already split it: each member risks 0.25 % of equity per trade"
  }
 }
