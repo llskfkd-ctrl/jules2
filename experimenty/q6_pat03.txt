@@ -1,0 +1,32 @@
+htf_0.pkl|python3 htf_models.py 0
+htf_1.pkl|python3 htf_models.py 1
+htf_2.pkl|python3 htf_models.py 2
+htf_3.pkl|python3 htf_models.py 3
+patm_eng_0.pkl|python3 patmodel2.py 0 eng
+patm_fibx_0.pkl|python3 patmodel2.py 0 fibx
+patm_cand2_0.pkl|python3 patmodel2.py 0 cand2
+patm_fib_0.pkl|python3 patmodel2.py 0 fib
+patm_engulf_0.pkl|python3 patmodel2.py 0 engulf
+patm_candle_0.pkl|python3 patmodel2.py 0 candle
+patm_trend_0.pkl|python3 patmodel2.py 0 trend
+patm_eng_1.pkl|python3 patmodel2.py 1 eng
+patm_fibx_1.pkl|python3 patmodel2.py 1 fibx
+patm_cand2_1.pkl|python3 patmodel2.py 1 cand2
+patm_fib_1.pkl|python3 patmodel2.py 1 fib
+patm_engulf_1.pkl|python3 patmodel2.py 1 engulf
+patm_candle_1.pkl|python3 patmodel2.py 1 candle
+patm_trend_1.pkl|python3 patmodel2.py 1 trend
+patm_eng_2.pkl|python3 patmodel2.py 2 eng
+patm_fibx_2.pkl|python3 patmodel2.py 2 fibx
+patm_cand2_2.pkl|python3 patmodel2.py 2 cand2
+patm_fib_2.pkl|python3 patmodel2.py 2 fib
+patm_engulf_2.pkl|python3 patmodel2.py 2 engulf
+patm_candle_2.pkl|python3 patmodel2.py 2 candle
+patm_trend_2.pkl|python3 patmodel2.py 2 trend
+patm_eng_3.pkl|python3 patmodel2.py 3 eng
+patm_fibx_3.pkl|python3 patmodel2.py 3 fibx
+patm_cand2_3.pkl|python3 patmodel2.py 3 cand2
+patm_fib_3.pkl|python3 patmodel2.py 3 fib
+patm_engulf_3.pkl|python3 patmodel2.py 3 engulf
+patm_candle_3.pkl|python3 patmodel2.py 3 candle
+patm_trend_3.pkl|python3 patmodel2.py 3 trend
