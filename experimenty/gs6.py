@@ -95,6 +95,9 @@ def run(spec, label=None, keep=False):
     return metrics(T, spec, label, keep)
 
 def metrics(T, spec=None, label=None, keep=False):
+    if len(T) == 0:
+        return dict(seed=s, label=label, spec=json.dumps(spec) if spec is not None else None, n=0, pips=0.0, pf=0.0,
+                    dd=0.0, lose_m=0, worst_m=0.0, lose_y=0, pips_dev=0.0, pf_dev=0.0, lose_m_dev=0, pips_hold=0.0, pf_hold=0.0)
     wt = (T.lot_mult / T.lot_mult.mean()).values
     xx = (T.net_pips.values - 0.5) * wt
     T = T.assign(x=xx).sort_values("exit_time")
