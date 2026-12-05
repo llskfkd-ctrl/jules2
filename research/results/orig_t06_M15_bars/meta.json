@@ -20,9 +20,9 @@
  "fingerprint": "3d937e8c76794c54",
  "model_seed": 0,
  "model_seeds": 1,
- "git": "e0e43db",
+ "git": "cbccc70",
  "data_hash": "43632c8f0ff4f092",
- "seconds": 1152,
+ "seconds": 1157,
  "n_trades": 1208,
  "timeframe": "M15"
 }
