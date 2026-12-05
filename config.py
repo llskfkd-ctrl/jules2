@@ -34,6 +34,16 @@ def _i(name, default): return int(float(_s(name, default)))
 def _b(name, default): return _s(name, default).lower() in ("1", "true", "yes", "ano")
 
 
+def _kv(name):
+    """'lgbm:0.75,mtf:1.5' -> {'lgbm': 0.75, 'mtf': 1.5}"""
+    out = {}
+    for part in _s(name, "").split(","):
+        if part.strip():
+            k, v = part.rsplit(":", 1)
+            out[k.strip()] = float(v)
+    return out
+
+
 def model_base(name):
     """'lgbm@H4' -> 'lgbm'"""
     return name.split("@")[0]
@@ -105,6 +115,22 @@ class Config:
         # DAILY_BIAS: denne modely smeru dna z predoslych dni/tyzdnov/mesiacov/stvrtrokov/rokov, napr. d1,w,m,q,y
         self.DAILY_BIAS = [x.strip().lower() for x in _s("DAILY_BIAS", "").split(",") if x.strip()]
         self.DAILY_BIAS_TRAIN_YEARS = _i("DAILY_BIAS_TRAIN_YEARS", 5)
+        # PATTERN_MODELS: patternove modely (patterns.py), kazda skupina = dva lgbm (long/short) ucene na tom, ci obchod
+        #   podla pravidiel bota skonci v zisku; iba z patternovych indikatorov. Skupiny: eng, fibx, cand2. Hlasuju iba
+        #   pri VOTE_MODE=weighted (vaha vo VOTE_WEIGHTS), napr. PATTERN_MODELS=cand2
+        self.PATTERN_MODELS = [x.strip().lower() for x in _s("PATTERN_MODELS", "").split(",") if x.strip()]
+        # --- vazene hlasovanie (kolo 6) ---
+        #   count    = povodne: aspon MIN_AGREE hlasov rovnakym smerom a ziadny proti
+        #   weighted = sucet vah hlasujucich v smere obchodu >= VOTE_THRESHOLD (hlas proti odpocita svoju vahu);
+        #              hlasujuci z VOTE_VETO nesmu hlasovat proti
+        # Hlasujuci: modely z MODELS, mtf (regresia), daily (denny model z DAILY_BIAS), meta (META long/short modely),
+        #   patternove modely z PATTERN_MODELS. VOTE_Q = podiel najsilnejsich nedavnych hodnot, pri ktorych hlasuje
+        #   (predvolene SIGNAL_Q pre modely, MTF_Q pre mtf, 1 pre daily = vzdy podla znamienka, 0.5 pre meta/patterny)
+        self.VOTE_MODE = _s("VOTE_MODE", "count").lower()
+        self.VOTE_WEIGHTS = _kv("VOTE_WEIGHTS")
+        self.VOTE_Q = _kv("VOTE_Q")
+        self.VOTE_THRESHOLD = _f("VOTE_THRESHOLD", 2.0)
+        self.VOTE_VETO = [x.strip() for x in _s("VOTE_VETO", "").split(",") if x.strip()]
         # --- volitelny filter trenovacich riadkov (0 = vypnute, ziadna zmena oproti povodnemu spravaniu) ---
         # LABEL_MIN_ATR: neucit sa z pohybov mensich nez k x ATR (sum okolo nuly), napr. 0.3
         self.LABEL_MIN_ATR = _f("LABEL_MIN_ATR", 0.0)
@@ -226,7 +252,7 @@ class Config:
         if len(set(self.MODELS)) != len(self.MODELS):
             raise ValueError("MODELS: kazdy model moze byt uvedeny iba raz")
         voters = len(self.MODELS) + (1 if self.MTF_MODE == "vote" else 0)   # v rezime vote hlasuje aj regresia
-        if not 1 <= self.MIN_AGREE <= voters:
+        if self.VOTE_MODE != "weighted" and not 1 <= self.MIN_AGREE <= voters:
             raise ValueError(f"MIN_AGREE musi byt od 1 po pocet hlasujucich ({voters})")
         if not (0 <= self.VOL_MIN_PCT < self.VOL_MAX_PCT <= 1):
             raise ValueError("Musi platit 0 <= VOL_MIN_PCT < VOL_MAX_PCT <= 1")
@@ -267,6 +293,23 @@ class Config:
             raise ValueError("ROLLOVER_MODE=close: musi platit 0 <= LAST_ENTRY_HOUR < ROLLOVER_CLOSE_HOUR <= 23")
         if self.ROLLOVER_MODE == "block" and self.exit_bars * self.tf_seconds > (24 - len(self.ROLLOVER_HOURS)) * 3600:
             raise ValueError("ROLLOVER_MODE=block: obchod s dlzkou EXIT_BARS/HORIZON_BARS sa nezmesti medzi rollovery")
+        if any(x not in ("eng", "fibx", "cand2") for x in self.PATTERN_MODELS):
+            raise ValueError("PATTERN_MODELS: povolene su eng, fibx, cand2")
+        if self.VOTE_MODE not in ("count", "weighted"):
+            raise ValueError("VOTE_MODE je count alebo weighted")
+        if self.VOTE_MODE == "weighted":
+            known = set(self.voters_available)
+            bad = [k for k in list(self.VOTE_WEIGHTS) + list(self.VOTE_Q) + self.VOTE_VETO if k not in known]
+            if bad:
+                raise ValueError(f"VOTE_WEIGHTS/VOTE_Q/VOTE_VETO: neznamy hlasujuci {bad}; dostupni su {sorted(known)}")
+            if not self.VOTE_WEIGHTS or any(w < 0 for w in self.VOTE_WEIGHTS.values()) or self.VOTE_THRESHOLD <= 0:
+                raise ValueError("VOTE_WEIGHTS: aspon jeden hlasujuci s kladnou vahou; VOTE_THRESHOLD > 0")
+            if any(not 0 < q <= 1 for q in self.VOTE_Q.values()):
+                raise ValueError("VOTE_Q: hodnoty v (0, 1]")
+            if self.MTF_MODE not in ("off", "vote"):
+                raise ValueError("VOTE_MODE=weighted: MTF_MODE musi byt off alebo vote")
+            if self.VOTE_THRESHOLD > sum(self.VOTE_WEIGHTS.values()) + 1e-9:
+                raise ValueError("VOTE_THRESHOLD je vacsi nez sucet vah - ziadny obchod by sa neotvoril")
         if any(x not in ("d1", "w", "m", "q", "y") for x in self.DAILY_BIAS):
             raise ValueError("DAILY_BIAS: povolene su d1, w, m, q, y")
         if not (0 < self.META_LONG_Q <= 1 and 0 < self.META_SHORT_Q <= 1):
@@ -307,6 +350,18 @@ class Config:
             sl += f" (min {self.SL_MIN_ATR:g} ATR)"
         tp = f"{self.TP_PIPS:g} pip" if self.TP_PIPS else (f"{self.TP_ATR:g} ATR" if self.TP_ATR else "-")
         return f"SL {sl}, TP {tp}"
+
+    @property
+    def voters_available(self):
+        """Mena hlasujucich pre VOTE_MODE=weighted (podla zapnutych modelov)."""
+        v = list(self.MODELS)
+        if self.MTF_MODE != "off":
+            v.append("mtf")
+        if self.DAILY_BIAS:
+            v.append("daily")
+        if self.META_FILTER:
+            v.append("meta")
+        return v + list(self.PATTERN_MODELS)
 
     @property
     def model_timeframes(self):
@@ -384,6 +439,11 @@ class Config:
             d.update(CONF_LOW_LOT=self.CONF_LOW_LOT, CONF_LOW_Q=self.CONF_LOW_Q)
         if self.DAILY_BIAS:
             d.update(DAILY_BIAS=self.DAILY_BIAS, DAILY_BIAS_TRAIN_YEARS=self.DAILY_BIAS_TRAIN_YEARS)
+        if self.PATTERN_MODELS:
+            d["PATTERN_MODELS"] = self.PATTERN_MODELS
+        if self.VOTE_MODE != "count":
+            d.update(VOTE_MODE=self.VOTE_MODE, VOTE_WEIGHTS=self.VOTE_WEIGHTS, VOTE_Q=self.VOTE_Q,
+                     VOTE_THRESHOLD=self.VOTE_THRESHOLD, VOTE_VETO=self.VOTE_VETO)
         return hashlib.sha256(json.dumps(d).encode()).hexdigest()[:16]
 
 

@@ -174,6 +174,58 @@ def predict_meta(models, X):
     return P
 
 
+# ---------------- patternove modely (PATTERN_MODELS) ----------------
+PATTERN_SEED_OFF = {"eng": 500, "fibx": 600, "cand2": 700}
+
+
+def prepare_patterns(cfg, df, A):
+    """{skupina: DataFrame patternovych indikatorov} na indexe df."""
+    if not cfg.PATTERN_MODELS:
+        return None
+    import patterns
+    X = patterns.make(df, A, tuple(cfg.PATTERN_MODELS), cfg.tf_seconds)
+    pref = {"eng": "eng_", "fibx": "fibx_", "cand2": "c2_"}
+    return {g: X[[c for c in X.columns if c.startswith(pref[g])]] for g in cfg.PATTERN_MODELS}
+
+
+def train_patterns(cfg, df, PX, meta_y, start, build):
+    """Pre kazdu skupinu long a short lgbm z jej indikatorov, ciel = obchod podla pravidiel bota skonci v zisku.
+    Okno META_TRAIN_YEARS, iba vysledky zname pred 'start'. Vrati {'pl_<g>': model, 'ps_<g>': model}."""
+    if not PX or meta_y is None:
+        return None
+    import math
+    before = df.index < start
+    in_win = before & (df.index >= start - pd.DateOffset(years=cfg.META_TRAIN_YEARS))
+    cutoff = int(before.sum()) - (cfg.exit_bars + 3)
+    out = {}
+    for g, F in PX.items():
+        valid = F.notna().all(axis=1).values
+        for key, Y, off in (("pl", meta_y[0], 71), ("ps", meta_y[1], 72)):
+            pos = np.where(valid & in_win & ~np.isnan(Y) & (Y != 0))[0]
+            pos = pos[pos < cutoff]
+            if len(pos) < cfg.MIN_TRAIN_ROWS:
+                break
+            pos = pos[::max(1, math.ceil(len(pos) / cfg.MAX_TRAIN_ROWS))]
+            m = build("lgbm", len(pos), cfg.MODEL_SEEDS, cfg.MODEL_SEED + off + PATTERN_SEED_OFF[g])
+            m.fit(F.values[pos], (Y[pos] > 0).astype(int))
+            out[f"{key}_{g}"] = m
+    return out
+
+
+def predict_patterns(cfg, models, PX, index):
+    P = {}
+    for g in cfg.PATTERN_MODELS:
+        F = PX[g].reindex(index)
+        ok = F.notna().all(axis=1).values
+        for key in ("pl", "ps"):
+            p = np.full(len(index), np.nan)
+            m = (models or {}).get(f"{key}_{g}")
+            if m is not None and ok.any():
+                p[ok] = m.predict_proba(F.values[ok])[:, 1]
+            P[f"{key}_{g}"] = p
+    return P
+
+
 # ---------------- filter ----------------
 def _rel(cfg, p):
     w = cfg.signal_window
@@ -216,6 +268,31 @@ def apply(cfg, P, levels):
         bad = ((x.values == 1) & ~lo) | ((x.values == -1) & ~so)
         out.append(x.where(~bad, 0).astype(int))
     return out
+
+
+def _pct(cfg, x):
+    """Percentil odchylky od nedavneho medianu (rovnako ako v confidence_low)."""
+    w = cfg.signal_window
+    return _rel(cfg, x).rolling(w, min_periods=w // 4).rank(pct=True).shift(1)
+
+
+def pair_vote(cfg, P, long_col, short_col, q):
+    """Hlas dvojice long/short modelov: +1 ak je long model v hornom q podiele svojich nedavnych hodnot a short nie,
+    -1 naopak, inak 0 (meta modely a patternove modely)."""
+    lu = (_pct(cfg, P[long_col]) > 1 - q).values
+    su = (_pct(cfg, P[short_col]) > 1 - q).values
+    return np.where(lu & ~su, 1, np.where(su & ~lu, -1, 0))
+
+
+def daily_vote(cfg, P, q):
+    """Hlas denneho modelu: znamienko odchylky od nedavneho medianu (q >= 1), alebo iba ked je odchylka
+    v hornom q podiele nedavnych odchylok."""
+    r = _rel(cfg, P["daily_bias"])
+    if q >= 1:
+        return np.sign(r.fillna(0)).values
+    w = cfg.signal_window
+    thr = r.abs().rolling(w, min_periods=w // 4).quantile(1 - q).shift(1)
+    return np.nan_to_num(np.where(r.abs() > thr, np.sign(r), 0))
 
 
 # ---------------- velkost podla istoty ----------------

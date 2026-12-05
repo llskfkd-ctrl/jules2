@@ -146,7 +146,9 @@ def train_fold(cfg, df, X, fwd, start, extra=None):
     extra = extra or {}
     meta = bias.train_meta(cfg, df, X, extra.get("meta_y"), start, build) if cfg.META_FILTER else None
     daily = bias.train_daily(cfg, extra.get("daily"), start) if cfg.DAILY_BIAS else None
-    return dict(start=start, cols=cols, mcols=mcols, models=models, ref=ref, rows=len(pos), meta=meta, daily=daily)
+    pat = bias.train_patterns(cfg, df, extra.get("pat"), extra.get("meta_y"), start, build) if cfg.PATTERN_MODELS else None
+    return dict(start=start, cols=cols, mcols=mcols, models=models, ref=ref, rows=len(pos), meta=meta, daily=daily,
+                pat=pat)
 
 
 def predict_fold(cfg, fold, X, extra=None):
@@ -165,16 +167,21 @@ def predict_fold(cfg, fold, X, extra=None):
             P[k] = v
     if cfg.DAILY_BIAS:
         P["daily_bias"] = bias.predict_daily((extra or {}).get("daily"), fold.get("daily"), X.index)
+    if cfg.PATTERN_MODELS:
+        for k, v in bias.predict_patterns(cfg, fold.get("pat"), (extra or {})["pat"], X.index).items():
+            P[k] = v
     return P
 
 
 def prepare_extra(cfg, df, A, pip):
     """Data pre volitelne filtre (bias.py): vysledky obchodov pre meta modely a denna tabulka."""
     extra = {}
-    if cfg.META_FILTER:
+    if cfg.META_FILTER or cfg.PATTERN_MODELS:
         extra["meta_y"] = trade_outcomes(cfg, df, A, pip)
     if cfg.DAILY_BIAS:
         extra["daily"] = bias.prepare_daily(cfg, df)
+    if cfg.PATTERN_MODELS:
+        extra["pat"] = bias.prepare_patterns(cfg, df, A)
     return extra
 
 
@@ -219,8 +226,49 @@ def votes(cfg, P, name):
     return np.where(s.abs() > thr, np.sign(s), 0)
 
 
+def voter_votes(cfg, P):
+    """{meno: hlas -1/0/+1} pre VOTE_MODE=weighted. Prahy modelov a regresie sa pri dalsich urovniach
+    pyramidovania sprisnuju (VOTE_FACTOR) rovnako ako SIGNAL_Q / MTF_Q pri VOTE_MODE=count."""
+    f = getattr(cfg, "VOTE_FACTOR", 1.0)
+    out = {}
+    for name in cfg.voters_available:
+        if not cfg.VOTE_WEIGHTS.get(name, 0):
+            continue
+        q = cfg.VOTE_Q.get(name)
+        if name in cfg.MODELS or name == "mtf":
+            c = copy.copy(cfg)
+            if q is not None:
+                c.SIGNAL_Q = c.MTF_Q = q * f
+            v = mtf.votes(c, P) if name == "mtf" else votes(c, P, name)
+        elif name == "daily":
+            v = bias.daily_vote(cfg, P, 1.0 if q is None else q)
+        elif name == "meta":
+            v = bias.pair_vote(cfg, P, "meta_l", "meta_s", 0.5 if q is None else q)
+        else:
+            v = bias.pair_vote(cfg, P, f"pl_{name}", f"ps_{name}", 0.5 if q is None else q)
+        out[name] = np.nan_to_num(np.asarray(v, dtype=float))
+    return out
+
+
+def weighted_signals(cfg, P):
+    """+1/-1 ak vazeny sucet hlasov (hlas proti sa odpocita) dosiahne VOTE_THRESHOLD a ziadny z VOTE_VETO
+    nehlasuje proti."""
+    V = voter_votes(cfg, P)
+    S = sum(cfg.VOTE_WEIGHTS[n] * v for n, v in V.items())
+    S = np.zeros(len(P)) if np.isscalar(S) else S
+    eps = 1e-9
+    sig = np.where(S >= cfg.VOTE_THRESHOLD - eps, 1, np.where(S <= -cfg.VOTE_THRESHOLD + eps, -1, 0))
+    for n in cfg.VOTE_VETO:
+        if n in V:
+            sig = np.where(sig * V[n] < 0, 0, sig)
+    return pd.Series(sig, index=P.index).astype(int)
+
+
 def signals(cfg, P):
-    """+1/-1 ak sa zhodne aspon MIN_AGREE hlasov a ziadny nehlasuje opacne. Regresia (MTF) podla MTF_MODE."""
+    """+1/-1 ak sa zhodne aspon MIN_AGREE hlasov a ziadny nehlasuje opacne. Regresia (MTF) podla MTF_MODE.
+    Pri VOTE_MODE=weighted vazene hlasovanie (weighted_signals)."""
+    if cfg.VOTE_MODE == "weighted":
+        return weighted_signals(cfg, P)
     if cfg.MTF_MODE == "only":
         return pd.Series(mtf.votes(cfg, P), index=P.index).astype(int)
     V = [votes(cfg, P, n) for n in cfg.MODELS]
@@ -242,7 +290,7 @@ def level_signals(cfg, P):
         out = []
         for f in cfg.PYRAMID_Q_SCHEDULE:
             c = copy.copy(cfg)
-            c.SIGNAL_Q, c.MTF_Q = cfg.SIGNAL_Q * f, cfg.MTF_Q * f
+            c.SIGNAL_Q, c.MTF_Q, c.VOTE_FACTOR = cfg.SIGNAL_Q * f, cfg.MTF_Q * f, f
             s = signals(c, P)
             out.append(s if not out else s.where(s == out[0], 0).astype(int))
         return out
@@ -251,6 +299,7 @@ def level_signals(cfg, P):
         c = copy.copy(cfg)
         c.SIGNAL_Q = cfg.SIGNAL_Q * cfg.PYRAMID_Q_FACTOR ** k
         c.MTF_Q = cfg.MTF_Q * cfg.PYRAMID_Q_FACTOR ** k
+        c.VOTE_FACTOR = cfg.PYRAMID_Q_FACTOR ** k
         s = signals(c, P)
         levels.append(s.where(s == levels[-1], 0).astype(int))
     return levels
@@ -516,7 +565,7 @@ def latest_signal(cfg, df, cache, tf_data=None, pip=None):
     low = bool(bias.confidence_low(cfg, P, final).iloc[-1]) if cfg.CONF_LOW_LOT != 1 else False
     t = df.index[-1]
     probs = {n: (None if pd.isna(P[n].iloc[-1]) else float(P[n].iloc[-1])) for n in cfg.MODELS}
-    for n in ("meta_l", "meta_s", "daily_bias"):
+    for n in ("meta_l", "meta_s", "daily_bias") + tuple(f"{k}_{g}" for g in cfg.PATTERN_MODELS for k in ("pl", "ps")):
         if n in P:
             probs[n] = None if pd.isna(P[n].iloc[-1]) else float(P[n].iloc[-1])
     fallback = int(daily_direction(cfg, P).iloc[-1]) if cfg.DAILY_TRADE else 0
