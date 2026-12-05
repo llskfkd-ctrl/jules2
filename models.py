@@ -1,6 +1,8 @@
 """ML modely a vyber indikatorov. Vsetko sa uci iba na treningovom okne."""
 import warnings
 import numpy as np, lightgbm as lgb
+from sklearn.decomposition import PCA
+from sklearn.neighbors import KNeighborsClassifier
 from sklearn.exceptions import ConvergenceWarning
 from sklearn.linear_model import LogisticRegression
 from sklearn.ensemble import ExtraTreesClassifier, HistGradientBoostingClassifier, RandomForestClassifier
@@ -97,4 +99,10 @@ def _build(name, n, off=0):
     if name == "logit_l1":
         return make_pipeline(StandardScaler(), LogisticRegression(l1_ratio=1.0, C=0.02, solver="liblinear",
                                                                   max_iter=2000))
+    # projekcie (kolo 4, research/grid/PREREG9.md): indikatory premietnute do malo hlavnych komponentov (PCA)
+    if name == "pca_logit":
+        return make_pipeline(StandardScaler(), PCA(8, random_state=7 + off), LogisticRegression(C=0.1, max_iter=2000))
+    if name == "knn":           # podobne minule stavy trhu v 10-rozmernom PCA priestore
+        return make_pipeline(StandardScaler(), PCA(10, random_state=8 + off),
+                             KNeighborsClassifier(n_neighbors=max(50, min(400, n // 100)), n_jobs=1))
     raise ValueError(name)
