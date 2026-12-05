@@ -301,3 +301,61 @@ Vyber na seedoch 0-3 (najhorsi seed), overenie bez dalsieho ladenia na seedoch 4
 
 Plny backtest bota (seed 0, kod v repozitari): V1 30 258 pips / DD 2 022 / 42 strat. mesiacov; **C 34 730 / 3 373 / 37**; E 32 647 / 2 580 / 42.
 Vybrane C (`.env.odporucane`). E je opatrnejsia alternativa s nizsim DD.
+
+---
+
+# Kolo 6: vahy hlasov, patternove modely (engulfing, Fibonacci, sviecky) – 12/2026
+
+Data: RoboForex-ECN M5/M15/M30/H1/H4 2016-12 az 2026-12 (nova kopia od pouzivatela, rovnake obdobie ako kola 1-5).
+Metrika ako v kole 5: naklad navyse 0,5 pip/obchod, pipy od 2018 vazene lotom (normalizovane na priemerny lot 1),
+stratove mesiace 2018-01 az 2026-11 (107), PF z tychto pipov. Ciel: co najmenej stratovych mesiacov, co najviac pipov,
+PF aspon 1,2 na kazdom seede. Vyber na seedoch 0-3, overenie bez dalsieho ladenia na seedoch 4-6.
+Reprodukcia: nastavenie C (doterajsie `.env.odporucane`) seed 0: 32 086 pip, 38 stratovych mesiacov (kolo 5: 33 724 / 38).
+
+## Vazene hlasovanie (`experimenty/gs6.py`)
+Kazdy hlasujuci da -1/0/+1 (ak je v hornom q podiele svojich nedavnych hodnot), obchod ked vazeny sucet >= prah,
+volitelne veto (hlasujuci nesmie byt proti). Hlasujuci: lgbm M15, lgbm@H4, MTF regresia, denny model (doteraz iba filter),
+meta model long/short, 7 patternovych modelov.
+1. Nahodne hladanie 400 kombinacii (seedy 0-3) -> 117 s PF >= 1,2 na vsetkych seedoch.
+2. Lokalna mriezka 300 kombinacii okolo najlepsich.
+Spolocny vzor najlepsich: **denny model ako hlas s vahou 1,5** (hlasuje iba v hornej polovici svojich odchylok),
+**MTF regresia 1-1,5** (q 0,4), lgbm a lgbm@H4 iba 0,25-0,75. Stratove mesiace sa vahami tlacia tazko (~35 zo 107).
+
+## Patternove modely (`patfeat2.py`, `patmodel2.py`)
+Kazdy = dva lgbm (long/short), ciel = obchod podla pravidiel bota skonci v zisku, iba z patternovych indikatorov, walk-forward.
+Nove: `eng` (engulfing v kontexte: velkost voci ATR, obrat po pohybe, pri extreme, objem, vek; M15/H1/H4/D1),
+`fibx` (retracement + extenzie 1,272/1,618, zlata zona, odraz od urovne, zhoda urovni zo vsetkych TF),
+`cand2` (hammer/shooting star v trende, marubozu, tweezer, piercing/dark cloud, kicker, three soldiers/crows,
+morning/evening star, belt hold, 3 inside). Povodne z kola 5: `fib`, `engulf`, `candle`, `trend`.
+AUC (seed 0, 2018-2026): Fibonacci 0,50-0,55 (jediny s miernym signalom), engulfing/sviecky ~0,48-0,53 (nahoda).
+Ako hlas alebo filter (428 variantov nad 2 najlepsimi vahami, seed 0) **v priemere -4 000 az -10 000 pipov**;
+Fibonacci ako filter najhorsie. Pri malej vahe (0,25-0,5) niektore pomohli – overene na vsetkych 7 seedoch:
+
+| nastavenie | pipy min (7 seedov) | priemer | PF min | strat. mesiace priem. / max | DD max | najhorsi mesiac | strat. roky |
+|---|---|---|---|---|---|---|---|
+| C (doterajsie) | 32 086 | 35 196 | 1,198 | 37,4 / 41 | 3 492 | -2 420 | 1 |
+| loc202 (iba vahy) | 35 444 | 38 986 | 1,250 | 38,7 / 41 | 3 519 | -2 556 | 0 |
+| loc202 + engulf (vaha 0,5) | 35 332 | 38 803 | 1,256 | 35,4 / 39 | 3 421 | -2 485 | 0 |
+| loc286 (iba vahy) | 33 939 | 35 909 | 1,259 | 35,0 / 39 | 3 263 | -2 339 | 0 |
+| **loc286 + cand2 (vaha 0,25)** | **34 086** | 35 462 | **1,310** | **34,1 / 36** | **2 819** | **-1 877** | **0** |
+
+Seedy 4-6 (nezucastnili sa vyberu): C 33 287 pip / 38,3 strat. mesiaca / PF 1,202; loc286 + cand2 34 086 / 33,3 / 1,310.
+Casove rozdelenie: PF pred 2022 min 1,286, od 2022 min 1,288 (C: 1,174 / 1,198). Ak by sa vyberalo iba podla 2018-2021,
+loc286 je 20. z 701 kombinacii; 10 najlepsich podla 2018-2021 ma od 2022 PF 1,29 (C 1,20), ale menej pipov.
+
+loc286 + cand2: `VOTE_WEIGHTS=lgbm:0.75,lgbm@H4:0.75,mtf:1.5,daily:1.5,cand2:0.25`,
+`VOTE_Q=lgbm:0.7,lgbm@H4:0.7,mtf:0.4,daily:0.5,cand2:0.5`, `VOTE_THRESHOLD=3`, `VOTE_VETO=mtf`, `PATTERN_MODELS=cand2`,
+denny filter, meta short 0,3, koniec mesiaca 5, lot 0,25 pri nizkej istote, 7 pozicii (ako C).
+Obchod: MTF + denny model suhlasia (1,5 + 1,5), alebo MTF + oba lgbm (1,5 + 0,75 + 0,75); patternovy model iba dorovnava
+alebo pribrzdi hranicne pripady. Vaha cand2 0,25 a 0,5 dava rovnake obchody.
+
+## Pocet pozicii, lot, koniec mesiaca (`siz1.json`, seedy 0-3)
+7 pozicii > 5 > 3 aj v pocte stratovych mesiacov (menej pozicii = menej pipov, nie menej strat. mesiacov).
+Bez vynechania konca mesiaca +7 az +10 stratovych mesiacov. CONF_LOW_LOT 0,25 ostava najlepsie (pri loc286 0,5 o 0,5 mesiaca
+menej strat, ale -3 600 pipov).
+
+## Riziko preucenia
+Spolu ~1 700 kombinacii na 4 seedoch. Overenie na 3 dalsich seedoch overuje iba nahodnost modelov, nie nove obdobie –
+vsetky seedy pouzivaju rovnake roky 2018-2026. Zlepsenie loc286 + cand2 oproti C: pipy v priemere rovnake (+0,8 %),
+najhorsi seed +2 000; menej stratovych mesiacov (priemer -3,3), PF +0,11, prepad -20 %, najhorsi mesiac -1 877 namiesto
+-2 420, o 31 % menej obchodov. Viac pipov dava loc202 + engulf (priemer +10 %), ale stratove mesiace ~ako dnes (35,4).

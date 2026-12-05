@@ -68,6 +68,23 @@ SIGNAL_Q 0.6) -> 30 310 pip so vsetkym, prepad 2 900 -> 2 200, kazdy rok 2018-20
 `CONF_LOW_LOT=0.5` pri LOT_SCHEDULE s 0.01 nefunguje (0.005 sa zaokruhli na 0 a obchod sa neotvori) - lot zdvojnasob.
 Predcasne vystupy (breakeven, trailing stop, ML model vystupu) a patterny ako indikatory boli v teste horsie.
 
+## Vazene hlasovanie a patternovy model (12/2026, EXPERIMENTY.md kolo 6)
+```
+VOTE_MODE=weighted                 # count = povodne (MIN_AGREE hlasov, ziadny proti)
+VOTE_WEIGHTS=lgbm:0.75,lgbm@H4:0.75,mtf:1.5,daily:1.5,cand2:0.25
+VOTE_Q=lgbm:0.7,lgbm@H4:0.7,mtf:0.4,daily:0.5,cand2:0.5
+VOTE_THRESHOLD=3                   # obchod, ked vazeny sucet hlasov (hlas proti sa odpocita) >= 3
+VOTE_VETO=mtf                      # MTF regresia nesmie hlasovat proti
+PATTERN_MODELS=cand2               # patternovy model zo sviecok (hammer, marubozu, tweezer, kicker, morning star, ...)
+```
+Hlasujuci: modely z MODELS, `mtf` (MTF_MODE=vote), `daily` (DAILY_BIAS), `meta` (META_FILTER), patternove modely
+(`eng` = engulfing v kontexte, `fibx` = Fibonacci, `cand2` = sviecky). VOTE_Q = podiel najsilnejsich nedavnych hodnot,
+pri ktorych hlasujuci hlasuje. Denny a meta filter (DAILY_BIAS, META_SHORT_Q) platia aj pri vazenom hlasovani.
+Test na 7 seedoch (naklad navyse 0,5 pip): PF min 1,20 -> 1,31, stratove mesiace v priemere 37,4 -> 34,1 zo 107,
+prepad 3 490 -> 2 820, pipy v priemere rovnake, ziadny stratovy rok. Patternove modely (engulfing, Fibonacci, sviecky)
+ako samostatne hlasy alebo filtre vacsinou pipy znizili; pomaha iba cand2 s malou vahou.
+Po zmene treba novy `python main.py backtest` (iny odtlacok). Patternovy model predlzi trenovanie asi o 20 %.
+
 ## Manualne prevzatie obchodu (napr. z mobilnej aplikacie MT5)
 - V aplikacii: dlho podrz obchod -> Upravit -> zmaz Take Profit (prazdne / 0) -> uloz.
 - Alebo na PC: zapis ticket obchodu do manual_tickets.txt v priecinku bota (jeden na riadok, # = komentar).
