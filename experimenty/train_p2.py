@@ -5,7 +5,7 @@
 python train_p2.py <env> <tag> KEY=VAL ..."""
 import os, sys, pickle, math, time
 env, tag = sys.argv[1], sys.argv[2]; os.environ["ENV_FILE"] = env
-sys.path.insert(0, "/home/user/jules2")
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import config
 for kv in sys.argv[3:]:
     k, v = kv.split("=", 1); os.environ[k] = v

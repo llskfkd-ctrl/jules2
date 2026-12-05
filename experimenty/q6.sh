@@ -6,7 +6,7 @@ while IFS='|' read -r out cmd; do
   [ -z "$out" ] && continue
   [ -e "$out" ] && continue
   pgrep -f -- "$cmd$" >/dev/null && continue
-  while [ $(pgrep -fc "python3 (train_p2|patmodel2|htf_models|gs6)") -ge $MAXJ ]; do sleep 20; done
+  while [ $(pgrep -fc "python3 (train_p2|patmodel2|htf_models|gs6|xmodels|botrun6)") -ge $MAXJ ]; do sleep 20; done
   echo "$(date +%H:%M) start $out"
   nohup bash -c "$cmd" > "log_$(basename "$out").txt" 2>&1 &
   sleep 5

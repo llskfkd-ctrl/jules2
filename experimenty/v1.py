@@ -1,7 +1,7 @@
 """Nacita P2 subor a pripravi signaly konfiguracie V1 (alebo inej) pre sim_exit."""
 import os, sys, copy, pickle
 W = os.path.dirname(os.path.abspath(__file__)); os.environ["ENV_FILE"] = f"{W}/base.env"
-sys.path.insert(0, "/home/user/jules2")
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import numpy as np, pandas as pd
 
 def load(pfile, hseed):

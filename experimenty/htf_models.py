@@ -76,7 +76,7 @@ def fit(Xd, yd):
     return lambda X: 0.5 * lg.predict_proba(X)[:, 1] + 0.5 * np.mean([m.predict_proba(X)[:, 1] for m in gb], axis=0)
 
 out = pd.DataFrame(index=D.index)
-starts = pd.date_range("2017-01-01", D.index[-1] + pd.offsets.MonthBegin(1), freq="MS")
+starts = pd.date_range(os.environ.get("EXP_START", "2017-01-01"), D.index[-1] + pd.offsets.MonthBegin(1), freq="MS")
 for name, F in FE.items():
     valid = F.notna().all(axis=1)
     p = pd.Series(np.nan, index=D.index)

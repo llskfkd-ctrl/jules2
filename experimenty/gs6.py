@@ -16,6 +16,10 @@ P["daily_bias"] = P[[f"h_{k}" for k in ("d1", "w", "m", "q", "y")]].mean(axis=1)
 cfg0 = copy.copy(G["cfg"]); cfg0.MAX_POSITIONS = 7; cfg0.PYRAMID_Q_SCHEDULE = [1] * 7
 rank = engine.volatility_rank(cfg0, A)
 w = cfg0.signal_window
+if os.path.exists(f"{W}/xm_{s}.pkl"):          # dalsie klasifikatory (xmodels.py): lgbm@H1, logit, forest
+    XM = pickle.load(open(f"{W}/xm_{s}.pkl", "rb")).reindex(P.index)
+    for col in XM.columns:
+        if col not in P: P[col] = XM[col].values
 GR = ["eng", "fibx", "cand2", "fib", "engulf", "candle", "trend"]
 GR = [g for g in GR if os.path.exists(f"{W}/patm_{g}_{s}.pkl")]
 for g in GR:
@@ -27,7 +31,10 @@ PR = {}
 def prc(col):
     if col not in PR: PR[col] = pr(P[col]).values
     return PR[col]
-MONTHS = pd.period_range("2018-01", "2026-11", freq="M")
+GFROM, GTO, GSPLIT = (os.environ.get("GS6_FROM", "2018-01"), os.environ.get("GS6_TO", "2026-11"),
+                      os.environ.get("GS6_SPLIT", "2022-01"))
+MONTHS = pd.period_range(GFROM, GTO, freq="M")
+YEARS = range(int(GFROM[:4]), int(GTO[:4]) + 1)
 FIRST = G["first"]
 T_ = np.ones(len(P), bool)
 
@@ -38,8 +45,12 @@ def vote(name, q):
     k = (name, q)
     if k in _vc: return _vc[k]
     c = copy.copy(cfg0); c.SIGNAL_Q = q; c.MTF_Q = q
-    if name in ("lgbm", "lgbm@H4"):
+    if name in ("lgbm", "lgbm@H4", "lgbm@H1", "logit", "forest"):
         v = engine.votes(c, P, name)
+    elif name.startswith("dly_"):              # samostatny denny model periody (d1, w, m, q, y)
+        r = rel(P["h_" + name[4:]])
+        thr = r.abs().rolling(w, min_periods=w // 4).quantile(1 - q).shift(1) if q < 1 else 0
+        v = np.where(r.abs() > thr, np.sign(r), 0)
     elif name == "mtf":
         v = MTF.votes(c, P)
     elif name == "daily":                      # q >= 1: vzdy hlasuje podla znamienka (ako filter v bote)
@@ -101,16 +112,16 @@ def metrics(T, spec=None, label=None, keep=False):
     wt = (T.lot_mult / T.lot_mult.mean()).values
     xx = (T.net_pips.values - 0.5) * wt
     T = T.assign(x=xx).sort_values("exit_time")
-    T = T[T.entry_time >= "2018"]
+    T = T[(T.entry_time >= GFROM) & (T.exit_time.dt.to_period("M") <= pd.Period(GTO, "M"))]
     mo = T.groupby(T.exit_time.dt.to_period("M")).x.sum().reindex(MONTHS, fill_value=0.0)
-    yr = T.groupby(T.exit_time.dt.year).x.sum().reindex(range(2018, 2027), fill_value=0.0)
-    dv = (T.entry_time < "2022").values
+    yr = T.groupby(T.exit_time.dt.year).x.sum().reindex(YEARS, fill_value=0.0)
+    dv = (T.entry_time < GSPLIT).values
     out = dict(seed=s, label=label, spec=json.dumps(spec) if spec is not None else None, n=len(T),
                pips=float(T.x.sum()), pf=float(L.pf(T.x)), dd=L.maxdd(T.x.values),
                lose_m=int((mo < 0).sum()), worst_m=float(mo.min()), lose_y=int((yr < 0).sum()),
-               pips_dev=float(T.x[dv].sum()), pf_dev=float(L.pf(T.x[dv])), lose_m_dev=int((mo[mo.index < pd.Period("2022-01", "M")] < 0).sum()),
+               pips_dev=float(T.x[dv].sum()), pf_dev=float(L.pf(T.x[dv])), lose_m_dev=int((mo[mo.index < pd.Period(GSPLIT, "M")] < 0).sum()),
                pips_hold=float(T.x[~dv].sum()), pf_hold=float(L.pf(T.x[~dv])),
-               **{f"y{y}": float(yr[y]) for y in range(2018, 2027)})
+               **{f"y{y}": float(yr[y]) for y in YEARS})
     if keep: out["_T"] = T; out["_mo"] = mo
     return out
 

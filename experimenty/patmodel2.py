@@ -26,7 +26,7 @@ valid = X.notna().all(axis=1).values; Xv = X.values
 ck = f"{W}/ck_patm_{grp}_{seed}"; os.makedirs(ck, exist_ok=True)
 out = pd.DataFrame(index=df.index, columns=["pl", "ps"], dtype=float)
 OFF = {"all": 0, "fib": 100, "engulf": 200, "candle": 300, "trend": 400, "eng": 500, "fibx": 600, "cand2": 700}[grp]
-for s in pd.date_range("2017-01-01", df.index[-1], freq="MS"):
+for s in pd.date_range(os.environ.get("EXP_START", "2017-01-01"), df.index[-1], freq="MS"):
     f = f"{ck}/{s:%Y%m}.pkl"
     te = (df.index >= s) & (df.index < s + pd.DateOffset(months=1)) & valid
     if os.path.exists(f):
