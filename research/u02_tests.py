@@ -3,6 +3,7 @@
   python research/u02_tests.py mc        random-entry Monte Carlo + Deflated Sharpe (part A2, A4)
   python research/u02_tests.py sweep     96 post-training variants on stored probabilities (part B)
   python research/u02_tests.py select    causal yearly walk-forward selection over the sweep (part B)
+  python research/u02_tests.py sweep9 / select9   the same over round 4 (PREREG9)
 
 Everything goes through the bot's own engine functions (level_signals, apply_vol_filter, simulate) exactly as
 engine.run_backtest calls them; only the stored model probabilities P (run_original.py) are reused.
@@ -113,23 +114,35 @@ def vname(v):
     return f"{src[:3]}_q{q}_mp{mp}_vol{vm}_spr{ms}"
 
 
-def sweep():
+SOURCES = {**GRID["configs"], **json.loads((ROOT / "research/grid/grid7_m15.json").read_text())["configs"]}
+X_SRC = [k for k in SOURCES if k.startswith("x")]
+# PREREG9: 12 post-training variants per round-4 source (soft voting allows only MAX_POSITIONS=1)
+VARIANTS9 = [v for v in itertools.product(X_SRC, (0.025, 0.05, 0.10), (1, 2), (0.5, 0.0), (1.0,))
+             if not ("ENSEMBLE=soft" in SOURCES[v[0]] and v[2] > 1)]
+
+
+def _one(v):
+    src, q, mp, vm, ms = v
+    cfg = make_cfg(SOURCES[src] + [f"SIGNAL_Q={q}", f"MAX_POSITIONS={mp}", f"VOL_MIN_PCT={vm}", f"MAX_SPREAD_PIPS={ms}"])
+    tr, _ = run_on_P(cfg, pd.read_pickle(C.RES / f"orig_{src}" / "P.pkl.gz"))
+    tr["variant"] = vname(v)
+    return vname(v), tr
+
+
+def sweep(variants=VARIANTS, name="sweep", procs=4):
+    from multiprocessing import Pool
     rows, trades = {}, []
-    for v in VARIANTS:
-        src, q, mp, vm, ms = v
-        over = GRID["configs"][src] + [f"SIGNAL_Q={q}", f"MAX_POSITIONS={mp}", f"VOL_MIN_PCT={vm}", f"MAX_SPREAD_PIPS={ms}"]
-        cfg = make_cfg(over)
-        P = pd.read_pickle(C.RES / f"orig_{src}" / "P.pkl.gz")
-        tr, _ = run_on_P(cfg, P)
-        tr["variant"] = vname(v); trades.append(tr)
-        rows[vname(v)] = {"2020-26": summ(tr), "2020-23": summ(tr, P2023), "2024-26": summ(tr, P2426)}
-        print(vname(v), rows[vname(v)]["2020-26"], flush=True)
-    pd.concat(trades).to_csv(OUT / "sweep_trades.csv.gz", index=False)
-    C.save_json(OUT / "sweep.json", rows)
+    with Pool(procs) as pool:
+        for k, tr in pool.imap(_one, variants):
+            trades.append(tr)
+            rows[k] = {"2020-26": summ(tr), "2020-23": summ(tr, P2023), "2024-26": summ(tr, P2426)}
+            print(k, rows[k]["2020-26"], flush=True)
+    pd.concat(trades).to_csv(OUT / f"{name}_trades.csv.gz", index=False)
+    C.save_json(OUT / f"{name}.json", rows)
 
 
-def select():
-    T = pd.read_csv(OUT / "sweep_trades.csv.gz", parse_dates=["entry_time", "exit_time"])
+def select(files=("sweep",), name="select"):
+    T = pd.concat([pd.read_csv(OUT / f"{f}_trades.csv.gz", parse_dates=["entry_time", "exit_time"]) for f in files])
     parts, chosen = [], {}
     for Y in range(2020, 2027):
         past = T[(T.entry_time >= "2018-01-01") & (T.entry_time < f"{Y}-01-01")]
@@ -143,12 +156,13 @@ def select():
         cur = T[(T.variant == best) & (T.entry_time >= f"{Y}-01-01") & (T.entry_time < f"{Y + 1}-01-01")]
         parts.append(cur)
     S = pd.concat(parts).sort_values("entry_time")
-    res = {"chosen": chosen, "2020-26": summ(S), "2020-23": summ(S, P2023), "2024-26": summ(S, P2426),
-           "years": S.groupby(S.entry_time.dt.year).net_pips.sum().round(1).to_dict()}
-    S.to_csv(OUT / "select_trades.csv", index=False)
+    res = {"variants": int(T.variant.nunique()), "chosen": chosen, "2020-26": summ(S), "2020-23": summ(S, P2023),
+           "2024-26": summ(S, P2426), "years": S.groupby(S.entry_time.dt.year).net_pips.sum().round(1).to_dict()}
+    S.to_csv(OUT / f"{name}_trades.csv", index=False)
     print(json.dumps(res, indent=1, default=str))
-    C.save_json(OUT / "select.json", res)
+    C.save_json(OUT / f"{name}.json", res)
 
 
 if __name__ == "__main__":
-    {"mc": mc, "sweep": sweep, "select": select}[sys.argv[1]]()
+    {"mc": mc, "sweep": sweep, "select": select, "sweep9": lambda: sweep(VARIANTS9, "sweep9"),
+     "select9": lambda: select(("sweep", "sweep9"), "select9")}[sys.argv[1]]()
