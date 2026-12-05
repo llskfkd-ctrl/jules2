@@ -1,0 +1,2 @@
+P2_b5.pkl|env META_ONLY5=1 python3 train_p2.py $PWD/base.env b5 MODEL_SEEDS=3 MODEL_SEED=5
+P2_b6.pkl|env META_ONLY5=1 python3 train_p2.py $PWD/base.env b6 MODEL_SEEDS=3 MODEL_SEED=6
