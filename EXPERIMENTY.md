@@ -359,3 +359,12 @@ Spolu ~1 700 kombinacii na 4 seedoch. Overenie na 3 dalsich seedoch overuje iba 
 vsetky seedy pouzivaju rovnake roky 2018-2026. Zlepsenie loc286 + cand2 oproti C: pipy v priemere rovnake (+0,8 %),
 najhorsi seed +2 000; menej stratovych mesiacov (priemer -3,3), PF +0,11, prepad -20 %, najhorsi mesiac -1 877 namiesto
 -2 420, o 31 % menej obchodov. Viac pipov dava loc202 + engulf (priemer +10 %), ale stratove mesiace ~ako dnes (35,4).
+
+## Overenie implementacie v bote (plny `engine.run_backtest` s `.env.odporucane`, `experimenty/botrun6.py`)
+| seed | obchody | pipy | PF | prepad | strat. mesiace | experiment (gs6) | 2018 | 2019 | 2020 | 2021 | 2022 | 2023 | 2024 | 2025 | 2026 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 8 309 | 35 582 | 1,329 | 2 641 | 34 | 35 190 / 1,325 / 35 | +3 597 | +2 134 | +7 365 | +1 452 | +5 153 | +8 288 | +3 181 | +1 201 | +3 211 |
+| 4 | 8 372 | 34 217 | 1,312 | 2 819 | 34 | 34 086 / 1,310 / 34 | +3 195 | +1 710 | +6 358 | +845 | +6 167 | +7 780 | +3 227 | +779 | +4 156 |
+(naklad navyse 0,5 pip, pipy vazene lotom; mala odchylka = iny seed meta modelov v bote, ako v kole 5)
+Live cesta (`engine.latest_signal`, `experimenty/livecmp6.py`): signal aj zmensenie lotu sa zhoduju s backtestom na 7 zo 7
+sviecok; studeny start ~6 min, potom ~14 s na sviecku (predtym ~8 s).
