@@ -1,0 +1,28 @@
+{
+ "u02_2020_2026": {
+  "trades": 97.0,
+  "net_pips": 826.66,
+  "pf": 1.65,
+  "sharpe": 0.7,
+  "max_dd": 194.83,
+  "t_stat": 1.87
+ },
+ "reproduced": true,
+ "n_draws": 2000,
+ "signals_drawn": 721,
+ "a_random_time_dir": {
+  "p_net": 0.047,
+  "p_per_trade": 0.0,
+  "net_p50": -654.35,
+  "net_p95": 793.0654999999998,
+  "trades_p50": 394.0
+ },
+ "b_own_time_random_dir": {
+  "p_net": 0.0075,
+  "p_per_trade": 0.007,
+  "net_p50": -240.175,
+  "net_p95": 473.4289999999999,
+  "trades_p50": 99.0
+ },
+ "dsr_n74": 0.4852629229424286
+}
