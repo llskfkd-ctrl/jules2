@@ -32,6 +32,7 @@ out = C.RES / f"orig_{tag}"; out.mkdir(parents=True, exist_ok=True)
 tr = res["trades"]; tr["split"] = C.split_of(tr.entry_time)
 tr.to_csv(out / "trades.csv", index=False)
 res["signals"].to_csv(out / "signals.csv")
+res["P"].to_pickle(out / "P.pkl.gz")       # model probabilities (post-training sweeps; gitignored)
 C.save_json(out / "meta.json", dict(env=env_src, overrides=overrides, cost=cost, fingerprint=cfg.fingerprint(),
                                     model_seed=cfg.MODEL_SEED, model_seeds=cfg.MODEL_SEEDS, git=C.git_rev(),
                                     data_hash=C.file_hash(cfg.data_file), seconds=round(time.time() - t0),
