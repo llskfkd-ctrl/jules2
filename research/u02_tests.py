@@ -32,6 +32,10 @@ SHOW = ("trades", "net_pips", "pf", "sharpe", "max_dd", "t_stat")
 
 def make_cfg(over):
     """Config built from .env.example + cost model + overrides (the same lines run_original.py writes)."""
+    known = {l.split("=", 1)[0].strip() for src in (GRID["configs"], json.loads(
+        (ROOT / "research/grid/grid7_m15.json").read_text())["configs"]) for c in src.values() for l in c}
+    for k in known | {"SIGNAL_Q", "MAX_POSITIONS", "VOL_MIN_PCT", "MAX_SPREAD_PIPS"}:
+        os.environ.pop(k, None)                 # no setting may leak from the previous variant
     for line in BASE_LINES + list(over):
         if "=" in line and not line.lstrip().startswith("#"):
             k, v = line.split("=", 1); os.environ[k.strip()] = v.strip()
