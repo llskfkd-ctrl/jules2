@@ -472,3 +472,47 @@ the per-bar quantile 0.025 selects the top 2.5 % of hours instead of 10 % → on
 fixes the count but the edge is thin (PF 1.13). u02 has the best PF, but it is the best of 4 ablations on top
 of 6 timeframe trials, t 1.87 < 2 and only 97 trades → not evidence. Conclusion: no M15 version reaches k07's
 H1 result; k07 stays an H1 (possibly H4) strategy.
+
+## 17. Is u02 chance, can it trade more, other approaches on M15 (12/2026, PREREG8 + PREREG9)
+
+### 17.A Chance tests of u02 (`grid/PREREG8.md` A, `u02_tests.py mc`, `results/u02_tests/mc.json`)
+| test | result | pass |
+|---|---|---|
+| seeds (MODEL_SEED 0/1/2), 2020-2026 | +827 PF 1.65 / +343 PF 1.21 / +1144 PF 1.86 | yes (barely, wide spread) |
+| random times + direction, 2000 draws | p = 0.047 | yes |
+| u02's times, random direction | p = 0.0075 | yes |
+| USDJPY + GBPJPY M15 2018-01..2022-02 | 175 trades, −629 pips, PF 0.79 | **no** |
+| Deflated Sharpe, N = 74 | 0.49 | (not significant) |
+
+All three seeds also lose in 2017-2018 (−250..−340). Verdict: **chance cannot be excluded**. The direction of
+the trades carries some information on EURJPY, but the result depends on the seed, does not transfer to other
+JPY pairs and does not survive the multiple-testing correction.
+
+### 17.B More trades with PF >= 1.3 (PREREG8 B; 96 post-training variants of v00 / w01)
+Walk-forward selection (by past pips, past PF >= 1.3): 2020-2026 222 trades, +161 pips, PF 1.04, t 0.26 →
+**criterion not met**. In hindsight there is a clear trade-off: 600-1100 trades give +2300..+2900 pips but
+PF 1.21-1.28, and the same variants lose 2017-2019.
+
+### 17.C Round 4: models, projections, horizons (PREREG9, grid7_m15.json x01-x13)
+| run | trades | net | PF | t | 2020-23 | 2024-26 | 2017-19 |
+|---|---|---|---|---|---|---|---|
+| x01 4 models 3 of 4 | 49 | +316 | 1.46 | 1.10 | +52 | +264 | −119 |
+| x02 trees only | 85 | +93 | 1.05 | 0.21 | −54 | +148 | −179 |
+| x03 linear only | 334 | +1020 | 1.20 | 1.07 | +622 | +398 | −17 |
+| x04 soft voting | 199 | +1344 | 1.46 | 2.04 | +892 | +451 | −262 |
+| x05 + mlp + knn, 3 of 5 | 100 | +1189 | 1.66 | 1.67 | +1010 | +178 | −169 |
+| x06 40 features | 105 | +462 | 1.27 | 1.01 | +363 | +99 | −297 |
+| x07 all features | 97 | +807 | 1.69 | 2.10 | +321 | +486 | −321 |
+| x08 PCA models | 115 | +626 | 1.27 | 0.88 | +932 | −306 | −233 |
+| x09 + H1/H4 models | 58 | +201 | 1.21 | 0.57 | −24 | +226 | −117 |
+| x10 calendar features | 88 | +453 | 1.32 | 1.07 | +141 | +313 | +28 |
+| x11 shorter horizon | 134 | −24 | 0.98 | −0.07 | −117 | +92 | −287 |
+| x12 hold over night | 141 | −130 | 0.97 | −0.16 | +559 | −688 | +23 |
+| x13 no target | 45 | +7 | 1.01 | 0.02 | +20 | −13 | −217 |
+
+Walk-forward selection over all 246 variants (v00, w01, x01-x13): 415 trades, **+279 pips, PF 1.04**, 2020-23
++604, 2024-26 −325 → **criterion not met**. The hindsight best (x05, Q 0.05, 2 positions: +2505, PF 1.41) was
+the variant the rule chose for 2021, 2022 and 2024, and in 2024 it lost 717 pips: what looks best in the past
+does not stay best. 218 of 246 variants are positive 2020-2026 (they share the same model probabilities, so
+this is not independent evidence), only 9 have PF >= 1.3 with >= 194 trades, and almost all lose 2017-2019.
+Conclusion: no M15 configuration is a reliable improvement; k07 on H1 remains the candidate (demo only).
