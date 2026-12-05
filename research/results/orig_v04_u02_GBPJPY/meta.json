@@ -1,0 +1,30 @@
+{
+ "env": ".env.example",
+ "overrides": [
+  "TIMEFRAME=M15",
+  "LABEL_MODE=trade",
+  "MIN_AGREE=2",
+  "HORIZON_BARS=48",
+  "EXIT_BARS=96",
+  "MODELS=logit,forest,lgbm",
+  "SL_ATR=4.0",
+  "TP_ATR=6.0",
+  "SIGNAL_Q=0.025",
+  "SYMBOL=GBPJPY",
+  "SPREAD_PIPS=1.5"
+ ],
+ "cost": [
+  "SPREAD_PIPS=0.6",
+  "SLIPPAGE_PIPS=0.8999999999999999",
+  "SWAP_LONG_PIPS=0.1",
+  "SWAP_SHORT_PIPS=-1.45"
+ ],
+ "fingerprint": "9dd9cc260edac47f",
+ "model_seed": 0,
+ "model_seeds": 1,
+ "git": "a4fd519",
+ "data_hash": "6fec99165dc47d1f",
+ "seconds": 934,
+ "n_trades": 165,
+ "timeframe": "M15"
+}
