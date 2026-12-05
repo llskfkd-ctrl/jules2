@@ -175,7 +175,7 @@ def predict_meta(models, X):
 
 
 # ---------------- patternove modely (PATTERN_MODELS) ----------------
-PATTERN_SEED_OFF = {"eng": 500, "fibx": 600, "cand2": 700}
+PATTERN_SEED_OFF = {"engulf": 200, "eng": 500, "fibx": 600, "cand2": 700}
 
 
 def prepare_patterns(cfg, df, A):
@@ -184,7 +184,7 @@ def prepare_patterns(cfg, df, A):
         return None
     import patterns
     X = patterns.make(df, A, tuple(cfg.PATTERN_MODELS), cfg.tf_seconds)
-    pref = {"eng": "eng_", "fibx": "fibx_", "cand2": "c2_"}
+    pref = {"eng": "eng_", "fibx": "fibx_", "cand2": "c2_", "engulf": "eg_"}
     return {g: X[[c for c in X.columns if c.startswith(pref[g])]] for g in cfg.PATTERN_MODELS}
 
 

@@ -116,7 +116,7 @@ class Config:
         self.DAILY_BIAS = [x.strip().lower() for x in _s("DAILY_BIAS", "").split(",") if x.strip()]
         self.DAILY_BIAS_TRAIN_YEARS = _i("DAILY_BIAS_TRAIN_YEARS", 5)
         # PATTERN_MODELS: patternove modely (patterns.py), kazda skupina = dva lgbm (long/short) ucene na tom, ci obchod
-        #   podla pravidiel bota skonci v zisku; iba z patternovych indikatorov. Skupiny: eng, fibx, cand2. Hlasuju iba
+        #   podla pravidiel bota skonci v zisku; iba z patternovych indikatorov. Skupiny: eng, fibx, cand2, engulf. Hlasuju iba
         #   pri VOTE_MODE=weighted (vaha vo VOTE_WEIGHTS), napr. PATTERN_MODELS=cand2
         self.PATTERN_MODELS = [x.strip().lower() for x in _s("PATTERN_MODELS", "").split(",") if x.strip()]
         # --- vazene hlasovanie (kolo 6) ---
@@ -293,8 +293,8 @@ class Config:
             raise ValueError("ROLLOVER_MODE=close: musi platit 0 <= LAST_ENTRY_HOUR < ROLLOVER_CLOSE_HOUR <= 23")
         if self.ROLLOVER_MODE == "block" and self.exit_bars * self.tf_seconds > (24 - len(self.ROLLOVER_HOURS)) * 3600:
             raise ValueError("ROLLOVER_MODE=block: obchod s dlzkou EXIT_BARS/HORIZON_BARS sa nezmesti medzi rollovery")
-        if any(x not in ("eng", "fibx", "cand2") for x in self.PATTERN_MODELS):
-            raise ValueError("PATTERN_MODELS: povolene su eng, fibx, cand2")
+        if any(x not in ("eng", "fibx", "cand2", "engulf") for x in self.PATTERN_MODELS):
+            raise ValueError("PATTERN_MODELS: povolene su eng, fibx, cand2, engulf")
         if self.VOTE_MODE not in ("count", "weighted"):
             raise ValueError("VOTE_MODE je count alebo weighted")
         if self.VOTE_MODE == "weighted":

@@ -4,6 +4,7 @@ Kopia experimenty/patfeat2.py (kolo 6), aby backtest aj live pocitali to iste.
 Skupiny (stlpce podla prefixu skupiny):
   eng   = engulfing v kontexte (velkost voci ATR, po sérii proti smeru, pri extreme rozpatia, objem) na M15/H1/H4/D1
   fibx  = Fibonacci: retracement + extenzie (1.272/1.618), zlata zona 0.618-0.65, zhoda urovni z viacerych swingov a TF
+  engulf = jednoduchy engulfing, harami, outside bar na M15/H1/H4/D1 (kolo 5)
   cand2 = dalsie sviecky: hammer/shooting star v trende, marubozu, tweezer, piercing/dark cloud, kicker,
           three soldiers/crows, morning/evening star, belt hold, 3 inside up/down na M15/H1/H4/D1
 Vsetky hodnoty su so znamienkom smeru (+1 rastovy pattern, -1 klesajuci), aby ich model vedel pouzit pre long aj short."""
@@ -81,6 +82,18 @@ def fibx(h, l, c, a, tag, ns):
     return pd.DataFrame(f, index=c.index), allR
 
 
+def engulf(o, h, l, c, tag):
+    """Jednoduche engulfing / harami / outside bar (kolo 5, experimenty/patfeat.py, skupina engulf)."""
+    body = c - o
+    pb, pc, po = body.shift(1), c.shift(1), o.shift(1)
+    f = {f"eg_{tag}_engulf": np.where((body > 0) & (pb < 0) & (c >= po) & (o <= pc), 1,
+                                      np.where((body < 0) & (pb > 0) & (c <= po) & (o >= pc), -1, 0)),
+         f"eg_{tag}_harami": np.where((body > 0) & (pb < 0) & (c < po) & (o > pc), 1,
+                                      np.where((body < 0) & (pb > 0) & (c > po) & (o < pc), -1, 0)),
+         f"eg_{tag}_outside": ((h > h.shift(1)) & (l < l.shift(1))).astype(float)}
+    return pd.DataFrame(f, index=c.index)
+
+
 def cand2(o, h, l, c, tag):
     a, pos, prior = _ctx(o, h, l, c)
     body = c - o; ab = body.abs(); rng = (h - l).replace(0, np.nan)
@@ -117,7 +130,7 @@ def cand2(o, h, l, c, tag):
     return pd.DataFrame(f, index=c.index)
 
 
-GROUPS = ("eng", "fibx", "cand2")
+GROUPS = ("eng", "fibx", "cand2", "engulf")
 
 
 def make(df, A, groups=GROUPS, base_sec=900):
@@ -141,6 +154,8 @@ def make(df, A, groups=GROUPS, base_sec=900):
             F.append(eng(R.open, R.high, R.low, R.close, R.volume, tag))
         if "cand2" in groups:
             F.append(cand2(R.open, R.high, R.low, R.close, tag))
+        if "engulf" in groups:
+            F.append(engulf(R.open, R.high, R.low, R.close, tag))
         if "fibx" in groups:
             ns = {"m15": (48, 96, 288), "h1": (48, 120), "h4": (30, 90), "d1": (20, 60)}[tag]
             FX, allR = fibx(R.high, R.low, R.close, Ra, tag, ns)
