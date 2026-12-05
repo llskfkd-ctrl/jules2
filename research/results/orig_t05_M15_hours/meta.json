@@ -1,0 +1,28 @@
+{
+ "env": ".env.example",
+ "overrides": [
+  "TIMEFRAME=M15",
+  "HORIZON_BARS=48",
+  "EXIT_BARS=96",
+  "LABEL_MODE=trade",
+  "SIGNAL_Q=0.10",
+  "MODELS=logit,forest,lgbm",
+  "MIN_AGREE=2",
+  "SL_ATR=2.0",
+  "TP_ATR=3.0"
+ ],
+ "cost": [
+  "SPREAD_PIPS=0.6",
+  "SLIPPAGE_PIPS=0.8999999999999999",
+  "SWAP_LONG_PIPS=0.1",
+  "SWAP_SHORT_PIPS=-1.45"
+ ],
+ "fingerprint": "e391f325b89a37e0",
+ "model_seed": 0,
+ "model_seeds": 1,
+ "git": "cbccc70",
+ "data_hash": "43632c8f0ff4f092",
+ "seconds": 1125,
+ "n_trades": 1120,
+ "timeframe": "M15"
+}
