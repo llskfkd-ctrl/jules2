@@ -1,0 +1,8 @@
+# vystupy experimentov (velke / docasne)
+ck_*/
+*.pkl
+*.pkl.tmp
+log*.txt
+q*_log.txt
+base.env
+gs*.csv
