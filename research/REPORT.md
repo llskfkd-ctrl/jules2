@@ -438,3 +438,37 @@ at before; one-sided criterion PF ≥ 1.10 and t ≥ 1.65): **654 trades, −111
 confirmed** (negative in 8 of 10 years). b01 was +189 pips, PF 1.04 (information only). The walk-forward
 selection over all 18 rules on AUDJPY 2015-2022: −292 pips, PF 0.90. Conclusion: the gotobi pattern seen on
 EURJPY / USDJPY / GBPJPY does not carry over; it is not a tradable edge on this evidence.
+
+## 16. k07 on other timeframes and an attempt to adapt it to M15 (12/2026)
+
+### 16.A Timeframes (`grid/grid4_tf.json`, `PREREG6.md`; k07 unchanged, 2020-2026)
+| version | trades | net pips | PF | t |
+|---|---|---|---|---|
+| H1 (k07 itself) | 276 | +2160 | 1.50 | 2.70 |
+| H4, same time (data from 2021) | 124 | +1742 | 1.75 | 2.40 |
+| H4, same bars (data from 2021) | 125 | +1844 | 1.83 | 2.54 |
+| M30, same time | 595 | −27 | 1.00 | – |
+| M30, same bars | 645 | −23 | 1.00 | – |
+| M15, same bars | 982 | +629 | 1.06 | 0.74 |
+| M15, same time | 926 | +164 | 1.02 | 0.21 |
+
+k07 holds on H4 (shorter sample) but its edge disappears below H1. Six extra trials after seeing k07, so H4
+is not evidence of a better variant.
+
+### 16.B M15 adaptation (`grid/grid5_m15.json`, `PREREG7.md`, hindsight-informed)
+u01 = M15 bars, models on completed H1-bar indicators (`logit@H1,forest@H1,lgbm@H1`), SL/TP 4/6 M15-ATR
+(≈ the H1 distance in price), horizon 12 h, exit 24 h, SIGNAL_Q 0.025. Criterion: 2020-2026 PF ≥ 1.3,
+net ≥ 1512 pips (70 % of k07), both sub-periods positive.
+
+| run | 2020-26 trades | net | PF | Sharpe | max DD | t | 2020-23 | 2024-26 |
+|---|---|---|---|---|---|---|---|---|
+| u01 H1 indicators (criterion) | 68 | +444 | 1.37 | 0.43 | 158 | 1.08 | +299 | +145 |
+| u02 native M15 indicators | 97 | +827 | 1.65 | 0.70 | 195 | 1.87 | +293 | +534 |
+| u03 H1 indicators, Q 0.10 | 342 | +818 | 1.13 | 0.36 | 527 | 0.89 | +656 | +162 |
+| u04 H1 indicators, SL/TP 2/3 | 129 | −128 | 0.91 | −0.20 | 379 | −0.47 | −257 | +129 |
+
+**u01 fails** (net +444 < 1512). Design flaw seen afterwards: H1 indicators are constant within the hour, so
+the per-bar quantile 0.025 selects the top 2.5 % of hours instead of 10 % → only 68 trades; u03 (Q 0.10)
+fixes the count but the edge is thin (PF 1.13). u02 has the best PF, but it is the best of 4 ablations on top
+of 6 timeframe trials, t 1.87 < 2 and only 97 trades → not evidence. Conclusion: no M15 version reaches k07's
+H1 result; k07 stays an H1 (possibly H4) strategy.
