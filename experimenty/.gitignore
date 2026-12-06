@@ -6,3 +6,4 @@ log*.txt
 q*_log.txt
 base.env
 gs*.csv
+q*_log*.txt

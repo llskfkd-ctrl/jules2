@@ -4,7 +4,7 @@ MAXJ=${MAXJ:-4}
 while IFS='|' read -r out cmd; do
   [ -z "$out" ] && continue
   [ -e "$out" ] && continue
-  pgrep -f -- "^python3 .*${cmd##*python3 }$" >/dev/null && continue
+  # (bez kontroly podla textu prikazu: rovnaky prikaz bezi v roznych adresaroch)
   while [ $(pgrep -fc "^python3 [a-z0-9_]+\.py") -ge $MAXJ ]; do sleep 20; done
   echo "$(date +%H:%M) start $out"
   nohup bash -c "$cmd" > "$(dirname "$out")/log_$(basename "$out").txt" 2>&1 &
