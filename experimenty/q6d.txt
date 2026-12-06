@@ -1,0 +1,10 @@
+/tmp/claude-0/s/434271358009/scratchpad/oot2/experimenty/P2_b0.pkl|cd /tmp/claude-0/s/434271358009/scratchpad/oot2/experimenty && env META_ONLY5=1 python3 train_p2.py /tmp/claude-0/s/434271358009/scratchpad/oot2/experimenty/base.env b0 MODEL_SEEDS=3 MODEL_SEED=0
+/tmp/claude-0/s/434271358009/scratchpad/oot2/experimenty/P2_b1.pkl|cd /tmp/claude-0/s/434271358009/scratchpad/oot2/experimenty && env META_ONLY5=1 python3 train_p2.py /tmp/claude-0/s/434271358009/scratchpad/oot2/experimenty/base.env b1 MODEL_SEEDS=3 MODEL_SEED=1
+/tmp/claude-0/s/434271358009/scratchpad/oot2/experimenty/htf_0.pkl|cd /tmp/claude-0/s/434271358009/scratchpad/oot2/experimenty && EXP_START=2013-07-01 python3 htf_models.py 0
+/tmp/claude-0/s/434271358009/scratchpad/oot2/experimenty/patm_cand2_0.pkl|cd /tmp/claude-0/s/434271358009/scratchpad/oot2/experimenty && EXP_START=2013-07-01 python3 patmodel2.py 0 cand2
+/tmp/claude-0/s/434271358009/scratchpad/oot2/experimenty/patm_engulf_0.pkl|cd /tmp/claude-0/s/434271358009/scratchpad/oot2/experimenty && EXP_START=2013-07-01 python3 patmodel2.py 0 engulf
+/tmp/claude-0/s/434271358009/scratchpad/oot2/experimenty/xm_0.pkl|cd /tmp/claude-0/s/434271358009/scratchpad/oot2/experimenty && python3 xmodels.py 0
+/tmp/claude-0/s/434271358009/scratchpad/oot2/experimenty/htf_1.pkl|cd /tmp/claude-0/s/434271358009/scratchpad/oot2/experimenty && EXP_START=2013-07-01 python3 htf_models.py 1
+/tmp/claude-0/s/434271358009/scratchpad/oot2/experimenty/patm_cand2_1.pkl|cd /tmp/claude-0/s/434271358009/scratchpad/oot2/experimenty && EXP_START=2013-07-01 python3 patmodel2.py 1 cand2
+/tmp/claude-0/s/434271358009/scratchpad/oot2/experimenty/patm_engulf_1.pkl|cd /tmp/claude-0/s/434271358009/scratchpad/oot2/experimenty && EXP_START=2013-07-01 python3 patmodel2.py 1 engulf
+/tmp/claude-0/s/434271358009/scratchpad/oot2/experimenty/xm_1.pkl|cd /tmp/claude-0/s/434271358009/scratchpad/oot2/experimenty && python3 xmodels.py 1
