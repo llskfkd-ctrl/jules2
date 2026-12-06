@@ -70,10 +70,12 @@ Predcasne vystupy (breakeven, trailing stop, ML model vystupu) a patterny ako in
 
 ## Vazene hlasovanie a patternovy model (12/2026, EXPERIMENTY.md kolo 6)
 ```
+MODELS=lgbm,lgbm@H4,forest         # forest = nahodny les, iba dalsi hlas
+CONF_MODELS=lgbm,lgbm@H4           # modely, z ktorych sa pocita istota pre CONF_LOW_LOT (forest nie)
 VOTE_MODE=weighted                 # count = povodne (MIN_AGREE hlasov, ziadny proti)
-VOTE_WEIGHTS=lgbm:0.75,lgbm@H4:0.75,mtf:1.5,daily:1.5,cand2:0.25
-VOTE_Q=lgbm:0.7,lgbm@H4:0.7,mtf:0.4,daily:0.5,cand2:0.5
-VOTE_THRESHOLD=3                   # obchod, ked vazeny sucet hlasov (hlas proti sa odpocita) >= 3
+VOTE_WEIGHTS=lgbm:0.75,lgbm@H4:0.75,mtf:1.5,daily:1.5,cand2:0.25,forest:0.25
+VOTE_Q=lgbm:0.7,lgbm@H4:0.7,mtf:0.4,daily:0.5,cand2:0.5,forest:0.7
+VOTE_THRESHOLD=3.25                # obchod, ked vazeny sucet hlasov (hlas proti sa odpocita) >= 3.25
 VOTE_VETO=mtf                      # MTF regresia nesmie hlasovat proti
 PATTERN_MODELS=cand2               # patternovy model zo sviecok (hammer, marubozu, tweezer, kicker, morning star, ...)
 ```
@@ -84,6 +86,10 @@ Test na 7 seedoch (naklad navyse 0,5 pip): PF min 1,20 -> 1,31, stratove mesiace
 prepad 3 490 -> 2 820, pipy v priemere rovnake, ziadny stratovy rok. Patternove modely (engulfing, Fibonacci, sviecky)
 ako samostatne hlasy alebo filtre vacsinou pipy znizili; pomaha iba cand2 s malou vahou.
 Po zmene treba novy `python main.py backtest` (iny odtlacok). Patternovy model predlzi trenovanie asi o 20 %.
+Forest (kolo 6b, 7 seedov): stratove mesiace v priemere 34,1 -> 32,7, PF min 1,31 -> 1,34, prepad 2 820 -> 2 520, pipy +2 %;
+plny backtest bota seed 0 / 4: PF 1,329 -> 1,346 / 1,312 -> 1,348, prepad -6 % / -10 %. Trenovanie o ~11 % dlhsie.
+Bez forestu: `.env.odporucane_A`. Pozor: test na rokoch 2011-2016 (mimo obdobia ladenia) vysiel okolo nuly (PF ~1,0,
+rok 2014 vo vsetkych variantoch -5 000 pip) – vyhoda bota zavisi od obdobia, zacni s malym lotom.
 
 ## Manualne prevzatie obchodu (napr. z mobilnej aplikacie MT5)
 - V aplikacii: dlho podrz obchod -> Upravit -> zmaz Take Profit (prazdne / 0) -> uloz.

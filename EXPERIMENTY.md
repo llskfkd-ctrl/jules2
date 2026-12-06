@@ -415,3 +415,12 @@ aj mimo obdobia ladenia (2011-2016 +852 pip, doterajsie -3 303).
 Na 2011-2016 pomoze (60 dni, -1 000 pip: +852 -> +5 107 pip, PF 1,01 -> 1,11), ale na 2018-2026 (7 seedov) berie
 ~4 800 pip a pridava 1,6 strat. mesiaca (aj so zmensenim lotu na 0,5 -2 400 pip). Vybrany by bol podla obdobia, ktore malo
 byt nezavisle -> **nezavedeny**.
+
+## Overenie v bote: `.env.odporucane` = A + forest (plny `engine.run_backtest`, `botrun6.py`)
+| seed | obchody | pipy | PF | prepad | strat. mesiace | experiment (gs6) | A v bote (pipy / PF / DD / strat. m.) |
+|---|---|---|---|---|---|---|---|
+| 0 | 7 961 | 35 596 | 1,346 | 2 478 | 35 | 34 777 / 1,338 / 2 396 / 32 | 35 582 / 1,329 / 2 641 / 34 |
+| 4 | 8 004 | 36 096 | 1,348 | 2 550 | 34 | 35 846 / 1,346 / 2 511 / 34 | 34 217 / 1,312 / 2 819 / 34 |
+Roky seed 0: 2018 +3 209, 2019 +1 985, 2020 +7 143, 2021 +1 677, 2022 +5 081, 2023 +8 962, 2024 +3 298, 2025 +1 189, 2026 +3 053.
+Rozdiel v strat. mesiacoch na seede 0 su mesiace okolo nuly (2019-12 -1 pip, 2021-09 -6 pip). Live cesta (`livecmp6.py`):
+zhoda 7 zo 7 sviecok (signal aj lot). Predchadzajuce odporucanie ostava ako `.env.odporucane_A`.
