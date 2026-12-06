@@ -299,13 +299,13 @@ def daily_vote(cfg, P, q):
 def confidence_low(cfg, P, sig0):
     """True pre sviecky, kde je sucet istoty modelov v smere signalu sig0 v dolnom CONF_LOW_Q podiele signalov
     za poslednych signal_window sviecok. Istota modelu = percentil jeho odchylky od nedavneho medianu
-    (okno signal_window), pre short obratene. Zlozky: MODELS, priemer MTF regresii, meta modely, denny model.
+    (okno signal_window), pre short obratene. Zlozky: CONF_MODELS (predvolene MODELS), priemer MTF regresii, meta modely, denny model.
     Potrebuje ~3 x signal_window predikcii historie."""
     w = cfg.signal_window
     def pr(x):
         return _rel(cfg, x).rolling(w, min_periods=w // 4).rank(pct=True).shift(1)
     up = []
-    for n in cfg.MODELS:
+    for n in getattr(cfg, "CONF_MODELS", None) or cfg.MODELS:
         up.append(pr(P[n]))
     mt = [c for c in P.columns if c.startswith("mtf|")]
     if mt:

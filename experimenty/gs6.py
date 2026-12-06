@@ -98,6 +98,7 @@ def run(spec, label=None, keep=False):
     sig = np.where(((sig > 0) & ~lok) | ((sig < 0) & ~sok), 0, sig)
     c = copy.copy(cfg0); c.SKIP_MONTH_END_DAYS = spec.get("me", 5); c.CONF_LOW_LOT = spec.get("conf", 0.25)
     c.MAX_POSITIONS = spec.get("pos", 7); c.PYRAMID_Q_SCHEDULE = [1] * c.MAX_POSITIONS
+    c.CONF_MODELS = spec.get("conf_models", [])                  # modely vo velkosti lotu; [] = MODELS (ako v bote)
     x = engine.apply_vol_filter(c, pd.Series(sig.astype(int), index=P.index), rank)
     x = x[x.index >= FIRST]
     lv = [x] * c.MAX_POSITIONS

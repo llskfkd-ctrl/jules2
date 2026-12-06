@@ -225,6 +225,9 @@ class Config:
         # Pozor: lot sa zaokruhli nadol na krok brokera; 0.01 x 0.5 = 0 -> obchod sa neotvori (zvys LOT_SCHEDULE)
         self.CONF_LOW_LOT = _f("CONF_LOW_LOT", 1.0)
         self.CONF_LOW_Q = _f("CONF_LOW_Q", 1 / 3)
+        # modely, ktorych istota sa scituje vo velkosti lotu (prazdne = vsetky MODELS). Napr. forest ma iba hlasovat:
+        # MODELS=lgbm,lgbm@H4,forest a CONF_MODELS=lgbm,lgbm@H4
+        self.CONF_MODELS = [m.strip() for m in _s("CONF_MODELS", "").split(",") if m.strip()]
         self.RISK_PER_TRADE = _f("RISK_PER_TRADE", 0.005)
         self.MAX_DAILY_LOSS = _f("MAX_DAILY_LOSS", 0.02)
         self.MAGIC_NUMBER = _i("MAGIC_NUMBER", 28112026)
@@ -316,6 +319,8 @@ class Config:
             raise ValueError("META_LONG_Q / META_SHORT_Q musia byt v (0, 1]")
         if not (0 <= self.CONF_LOW_LOT <= 1 and 0 < self.CONF_LOW_Q < 1):
             raise ValueError("CONF_LOW_LOT musi byt 0..1 a CONF_LOW_Q v (0, 1)")
+        if not set(self.CONF_MODELS) <= set(self.MODELS):
+            raise ValueError(f"CONF_MODELS musia byt z MODELS: {self.CONF_MODELS}")
         if not 0 <= self.SKIP_MONTH_END_DAYS <= 15:
             raise ValueError("SKIP_MONTH_END_DAYS: 0 az 15")
         if any(x not in ("dow_onehot", "day") for x in self.FEATURES_EXTRA):
@@ -437,6 +442,8 @@ class Config:
                      META_TRAIN_YEARS=self.META_TRAIN_YEARS)
         if self.CONF_LOW_LOT != 1:
             d.update(CONF_LOW_LOT=self.CONF_LOW_LOT, CONF_LOW_Q=self.CONF_LOW_Q)
+            if self.CONF_MODELS:
+                d["CONF_MODELS"] = self.CONF_MODELS
         if self.DAILY_BIAS:
             d.update(DAILY_BIAS=self.DAILY_BIAS, DAILY_BIAS_TRAIN_YEARS=self.DAILY_BIAS_TRAIN_YEARS)
         if self.PATTERN_MODELS:

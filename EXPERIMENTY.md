@@ -368,3 +368,50 @@ najhorsi seed +2 000; menej stratovych mesiacov (priemer -3,3), PF +0,11, prepad
 (naklad navyse 0,5 pip, pipy vazene lotom; mala odchylka = iny seed meta modelov v bote, ako v kole 5)
 Live cesta (`engine.latest_signal`, `experimenty/livecmp6.py`): signal aj zmensenie lotu sa zhoduju s backtestom na 7 zo 7
 sviecok; studeny start ~6 min, potom ~14 s na sviecku (predtym ~8 s).
+
+---
+
+# Kolo 6b: veto, dalsie modely ako hlas, test mimo obdobia ladenia – 12/2026
+
+## Veto (`veto1.json`, seedy 0-3)
+Vsetky kombinacie veta (lgbm, lgbm@H4, mtf, daily, meta, patterny) a vypnuty denny filter nad A a B.
+A: sucasne veto `mtf` 34,75 strat. mesiaca / 35 406 pip (priemer); najlepsia ina kombinacia (veto lgbm) 34,5 / 35 235 – v sume.
+B: sucasne veto `lgbm,lgbm@H4,mtf` najlepsie; dalsie veta beru 15-20 % pipov. Bez denneho filtra vzdy horsie (+1-2 strat. mesiace,
+PF ~1,21, stratovy rok). **Veto sa nemeni.**
+
+## Dalsie modely ako hlas (`xmodels.py`, `new1.json` 525 variantov na seedoch 0-3, `val2.json` overenie na 0-6)
+Nove hlasujuce: lgbm@H1, logisticka regresia (`logit`), nahodny les (`forest`, models.py), samostatne denne modely
+`dly_d1/w/m/q/y` (doteraz iba ich priemer). Vyber na seedoch 0-3, seedy 4-6 bez dalsieho ladenia.
+Stlpce 2014-16 a 2011-16: test mimo obdobia ladenia (nizsie), priemer seedov 0-1.
+
+| nastavenie | strat. mes. 0-3 | 4-6 priem. / max | pipy min (0-6) | priemer | PF min | DD max | 2014-16 pipy / PF | 2011-16 pipy / PF | 2013 | 2014 | 2015 | 2016 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| doterajsie (pred kolom 6) | 36,8 | 38,3 / 41 | 32 041 | 34 901 | 1,198 | 3 492 | -2 631 / 0,95 | -3 303 / 0,98 | -5 267 | -5 036 | -429 | +2 834 |
+| C | 35,8 | 34,0 / 34 | 33 402 | 35 529 | 1,256 | 3 263 | -2 949 / 0,92 | -1 563 / 0,98 | -1 992 | -5 077 | +19 | +2 110 |
+| A | 34,8 | 33,3 / 34 | 33 876 | 35 309 | 1,309 | 2 819 | -2 523 / 0,92 | -1 146 / 0,98 | -1 963 | -5 199 | +115 | +2 561 |
+| **A + forest (0,25, q 0,7)** | **32,8** | **32,7 / 34** | **34 777** | **36 035** | **1,338** | **2 522** | -2 032 / 0,93 | **+852 / 1,01** | -1 597 | -5 004 | +484 | +2 489 |
+| A + forest s vetom | 32,2 | 33,7 / 35 | 34 651 | 36 019 | 1,339 | 2 527 | -1 682 / 0,94 | +1 153 / 1,02 | -1 643 | -4 789 | +461 | +2 646 |
+| A + lgbm@H1 (0,25) | 34,2 | 33,7 / 34 | 33 100 | 35 911 | 1,272 | 3 049 | -2 044 / 0,94 | -84 / 1,00 | -2 050 | -5 047 | +429 | +2 575 |
+| A + logit (0,25) | 34,0 | 33,0 / 34 | 33 345 | 35 788 | 1,274 | 3 225 | -2 576 / 0,92 | -820 / 0,99 | -1 728 | -4 977 | +162 | +2 239 |
+| B | 34,5 | 36,7 / 39 | 34 999 | 38 646 | 1,254 | 3 421 | -4 379 / 0,90 | -3 870 / 0,94 | -1 477 | -7 049 | -880 | +3 550 |
+| B + dly_y (0,5) | 33,0 | 33,7 / 34 | 36 871 | 39 779 | 1,278 | 3 341 | -3 574 / 0,91 | -3 382 / 0,93 | +192 | -7 014 | -223 | +3 663 |
+
+A + forest = A + `forest` s vahou 0,25 (hlasuje v hornych 30 % svojich odchylok), prah 3,125 (pri vahach po 0,25 = 3,25).
+Viac novych modelov naraz (forest + lgbm@H1, forest s vahou 0,5) bolo horsie. Forest **nesmie** vstupovat do velkosti lotu
+(CONF_LOW_LOT): s nim 34,6 strat. mesiaca, DD 3 146, pipy -1 300 (`conf1.json`) -> novy kluc `CONF_MODELS=lgbm,lgbm@H4`.
+
+## Test mimo obdobia ladenia (2011-2016; data RoboForex od 1996, M5 az od 2016-12 -> MTF iba M15-H4)
+Spread v starych datach = body/10, nulove hodnoty doplnene hodinovym profilom (median 0,4-0,5 pip), naklad navyse 0,5 pip.
+1. Data od 2012-07, test 2014-01 az 2016-11: vsetko v strate (PF 0,83-0,95) – ale modely mali iba 1,5-3 roky historie.
+2. **Data od 2009-01, plne 5-rocne okna** (ako live), test 2014-01 az 2016-11: stale strata, PF 0,87-0,96.
+   Prva polovica (2014-01 az 2015-05) PF 0,67-0,84, druha (2015-06 az 2016-11) PF 1,01-1,12.
+3. Siroke okno 2011-01 az 2016-11: zhruba nula (PF 0,93-1,02). Rok 2014 je stratovy vo vsetkych variantoch (-4 800 az -7 000 pip),
+   2013 vacsinou tiez, 2016 vsade zisk.
+Zaver: vysledky 2018-2026 nie su nahoda seedu (7 seedov, PF min 1,34), ale vyhoda bota zavisi od obdobia – v 2013-2015
+by nezarabal. Prerobene nastavenia (A, A + forest) stratia v zlom obdobi menej nez doterajsie; A + forest je najlepsie
+aj mimo obdobia ladenia (2011-2016 +852 pip, doterajsie -3 303).
+
+## Ochranny vypinac (`ks6.py`): nevstupovat, ked virtualne obchody za poslednych N dni stratili
+Na 2011-2016 pomoze (60 dni, -1 000 pip: +852 -> +5 107 pip, PF 1,01 -> 1,11), ale na 2018-2026 (7 seedov) berie
+~4 800 pip a pridava 1,6 strat. mesiaca (aj so zmensenim lotu na 0,5 -2 400 pip). Vybrany by bol podla obdobia, ktore malo
+byt nezavisle -> **nezavedeny**.

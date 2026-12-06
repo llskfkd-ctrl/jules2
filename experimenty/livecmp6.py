@@ -1,6 +1,7 @@
-"""Kontrola live cesty (engine.latest_signal) voci backtestu pre .env.odporucane (seed 0, predikcie z ck_bot_r6s0)."""
+"""Kontrola live cesty (engine.latest_signal) voci backtestu (seed 0, predikcie z checkpointov plneho behu bota).
+python livecmp6.py [env subor] [tag behu botrun6]   (predvolene ../.env.odporucane r6s0)"""
 import os, sys, time
-W = os.path.dirname(os.path.abspath(__file__)); os.environ["ENV_FILE"] = os.path.abspath(f"{W}/../.env.odporucane")
+W = os.path.dirname(os.path.abspath(__file__)); os.environ["ENV_FILE"] = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else f"{W}/../.env.odporucane")
 sys.path.insert(0, os.path.dirname(W)); sys.path.insert(0, W)
 import config
 cfg = config.Config(); config.cfg = cfg
@@ -8,7 +9,7 @@ import engine, main, bias, ckpt, pandas as pd
 main.cfg = cfg
 df, pip, _ = main.load_data(); tf = main.load_tf_data(df)
 orig_wf = engine.walk_forward
-ckpt.patch(f"{W}/ck_bot_r6s0")
+ckpt.patch(f"{W}/ck_bot_{sys.argv[2] if len(sys.argv) > 2 else 'r6s0'}")
 res = engine.run_backtest(cfg, df, pip, tf_data=tf)
 engine.walk_forward = orig_wf
 P = res["P"]; _, A = engine.make_features(df)

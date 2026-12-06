@@ -101,3 +101,27 @@ def test_pattern_models_train_predict():
     m = (df.index >= start) & engine.base_valid(X).values
     P = engine.predict_fold(c, fold, X[m], extra)
     assert P[["pl_cand2", "ps_cand2"]].notna().any().all()
+
+
+def test_conf_models_subset():
+    """CONF_MODELS: model (napr. forest) moze hlasovat bez vplyvu na velkost lotu."""
+    import bias
+    P = _P(seed=5, models=("lgbm", "lgbm@H4", "forest"))
+    sig = pd.Series(np.sign(P["lgbm"] - 0.5).astype(int).values, index=P.index)
+    base = _cfg(MODELS=["lgbm", "lgbm@H4"], CONF_LOW_Q=1 / 3)
+    sub = _cfg(MODELS=["lgbm", "lgbm@H4", "forest"], CONF_MODELS=["lgbm", "lgbm@H4"], CONF_LOW_Q=1 / 3)
+    full = _cfg(MODELS=["lgbm", "lgbm@H4", "forest"], CONF_MODELS=[], CONF_LOW_Q=1 / 3)
+    a, b, c = (bias.confidence_low(x, P, sig) for x in (base, sub, full))
+    assert (a == b).all() and not (a == c).all()
+    import os, pytest
+    from config import Config
+    old = dict(os.environ)
+    try:
+        os.environ.update(MODELS="lgbm,lgbm@H4", CONF_MODELS="forest", CONF_LOW_LOT="0.25")
+        with pytest.raises(ValueError):
+            Config()
+        os.environ.update(MODELS="lgbm,lgbm@H4,forest", CONF_MODELS="lgbm,lgbm@H4")
+        c1 = Config(); os.environ["CONF_MODELS"] = ""; c2 = Config()
+        assert c1.fingerprint() != c2.fingerprint() and c2.CONF_MODELS == []
+    finally:
+        os.environ.clear(); os.environ.update(old)
