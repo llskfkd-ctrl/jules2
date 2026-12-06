@@ -1,0 +1,2 @@
+/tmp/claude-0/s/434271358009/scratchpad/oot/experimenty/xm_0.pkl|cd /tmp/claude-0/s/434271358009/scratchpad/oot/experimenty && python3 xmodels.py 0
+/tmp/claude-0/s/434271358009/scratchpad/oot/experimenty/xm_1.pkl|cd /tmp/claude-0/s/434271358009/scratchpad/oot/experimenty && python3 xmodels.py 1
