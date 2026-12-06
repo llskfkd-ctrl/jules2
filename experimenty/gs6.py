@@ -36,16 +36,20 @@ GFROM, GTO, GSPLIT = (os.environ.get("GS6_FROM", "2018-01"), os.environ.get("GS6
 MONTHS = pd.period_range(GFROM, GTO, freq="M")
 YEARS = range(int(GFROM[:4]), int(GTO[:4]) + 1)
 FIRST = G["first"]
+BLOCKS = [pd.Timestamp(x) for x in os.environ.get("GS6_BLOCKS", "").split(",") if x]
+if BLOCKS: BLOCKS.append((pd.Period(GTO, "M") + 1).start_time)
 T_ = np.ones(len(P), bool)
 
 # ---------------- hlasy ----------------
 _vc = {}
 def vote(name, q):
     """-1/0/+1 hlas modelu 'name' pri prahu q (podiel najsilnejsich nedavnych hodnot)."""
+    if name == "lgbm@H4" and name not in P:   # zakladny TF H4: vyssi model je lgbm@D1
+        name = [m for m in cfg0.MODELS if "@" in m][0]
     k = (name, q)
     if k in _vc: return _vc[k]
     c = copy.copy(cfg0); c.SIGNAL_Q = q; c.MTF_Q = q
-    if name in ("lgbm", "lgbm@H4", "lgbm@H1", "logit", "forest"):
+    if name in ("lgbm", "lgbm@H4", "lgbm@H1", "logit", "forest") or name.startswith("lgbm@"):
         v = engine.votes(c, P, name)
     elif name.startswith("dly_"):              # samostatny denny model periody (d1, w, m, q, y)
         r = rel(P["h_" + name[4:]])
@@ -99,6 +103,8 @@ def run(spec, label=None, keep=False):
     c = copy.copy(cfg0); c.SKIP_MONTH_END_DAYS = spec.get("me", 5); c.CONF_LOW_LOT = spec.get("conf", 0.25)
     c.MAX_POSITIONS = spec.get("pos", 7); c.PYRAMID_Q_SCHEDULE = [1] * c.MAX_POSITIONS
     c.CONF_MODELS = spec.get("conf_models", [])                  # modely vo velkosti lotu; [] = MODELS (ako v bote)
+    for k, v in spec.get("cfg", {}).items():                     # nastavenia bota: SL/TP/EXIT_BARS/ROLLOVER_MODE/filtre
+        setattr(c, k, v)
     x = engine.apply_vol_filter(c, pd.Series(sig.astype(int), index=P.index), rank)
     x = x[x.index >= FIRST]
     lv = [x] * c.MAX_POSITIONS
@@ -123,6 +129,9 @@ def metrics(T, spec=None, label=None, keep=False):
                pips_dev=float(T.x[dv].sum()), pf_dev=float(L.pf(T.x[dv])), lose_m_dev=int((mo[mo.index < pd.Period(GSPLIT, "M")] < 0).sum()),
                pips_hold=float(T.x[~dv].sum()), pf_hold=float(L.pf(T.x[~dv])),
                **{f"y{y}": float(yr[y]) for y in YEARS})
+    for i, (b0, b1) in enumerate(zip(BLOCKS[:-1], BLOCKS[1:])):     # bloky obdobia (GS6_BLOCKS)
+        xb = T.x[(T.entry_time >= b0) & (T.entry_time < b1)]
+        out[f"b{i}_pips"], out[f"b{i}_pf"] = float(xb.sum()), float(L.pf(xb)) if len(xb) else 0.0
     if keep: out["_T"] = T; out["_mo"] = mo
     return out
 

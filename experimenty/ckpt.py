@@ -8,8 +8,11 @@ def patch(ckdir):
     def walk_forward(cfg, df, X, fwd, starts, cache=None, progress=False, M=None, extra=None):
         valid = engine.base_valid(X)
         out = []
+        skip = pd.Timestamp(os.environ["CK_START"]) if os.environ.get("CK_START") else None
         for i, s in enumerate(starts):
             f = f"{ckdir}/{s:%Y%m}.pkl"
+            if skip is not None and s < skip:          # CK_START: obdobia pred testom sa netrenuju (setri cas)
+                continue
             if os.path.exists(f):
                 part = pickle.load(open(f, "rb"))
             else:
