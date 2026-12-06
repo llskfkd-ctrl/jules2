@@ -105,6 +105,9 @@ def run(spec, label=None, keep=False):
     c.CONF_MODELS = spec.get("conf_models", [])                  # modely vo velkosti lotu; [] = MODELS (ako v bote)
     for k, v in spec.get("cfg", {}).items():                     # nastavenia bota: SL/TP/EXIT_BARS/ROLLOVER_MODE/filtre
         setattr(c, k, v)
+    if spec.get("every", 1) > 1:              # vstup iba na kazdej n-tej sviecke (napr. M5 -> kazdych 10 minut)
+        step = cfg0.tf_seconds // 60 * spec["every"]
+        sig = np.where(((P.index.hour * 60 + P.index.minute) % step) == 0, sig, 0)
     x = engine.apply_vol_filter(c, pd.Series(sig.astype(int), index=P.index), rank)
     x = x[x.index >= FIRST]
     lv = [x] * c.MAX_POSITIONS

@@ -1,0 +1,3 @@
+/tmp/claude-0/s/434271358009/scratchpad/tf20/M5i/experimenty/P2_b0.pkl|cd /tmp/claude-0/s/434271358009/scratchpad/tf20/M5i/experimenty && CK_START=2011-07-01 META_ONLY5=1 python3 train_p2.py /tmp/claude-0/s/434271358009/scratchpad/tf20/M5i/experimenty/base.env b0 MODEL_SEEDS=3 MODEL_SEED=0
+/tmp/claude-0/s/434271358009/scratchpad/tf20/M5i/experimenty/xm_0.pkl|cd /tmp/claude-0/s/434271358009/scratchpad/tf20/M5i/experimenty && CK_START=2011-07-01 python3 xmodels.py 0 forest
+/tmp/claude-0/s/434271358009/scratchpad/tf20/M5i/experimenty/patm_cand2_0.pkl|cd /tmp/claude-0/s/434271358009/scratchpad/tf20/M5i/experimenty && EXP_START=2011-07-01 python3 patmodel2.py 0 cand2
